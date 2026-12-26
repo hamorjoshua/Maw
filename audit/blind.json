@@ -1,0 +1,1974 @@
+{
+  "seed": 4191557792,
+  "attempts": 30,
+  "rows": [
+    {
+      "c": {
+        "lair": [
+          5,
+          6,
+          6
+        ],
+        "heart": 8,
+        "quota": 53,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          }
+        ]
+      },
+      "peak": 53,
+      "path": [
+        1,
+        0,
+        0,
+        2,
+        1,
+        1,
+        1,
+        2,
+        0,
+        0,
+        1,
+        2
+      ],
+      "cutoff": 10,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 3
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          6
+        ],
+        "heart": 6,
+        "quota": 29,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          }
+        ]
+      },
+      "peak": 31,
+      "path": [
+        2,
+        1,
+        0,
+        1,
+        2,
+        1,
+        2,
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      "cutoff": 3,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 11
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          5
+        ],
+        "heart": 5,
+        "quota": 40,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 42,
+      "path": [
+        1,
+        2,
+        0,
+        2,
+        1,
+        1,
+        1,
+        0,
+        2,
+        1,
+        2,
+        0
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 0
+    },
+    {
+      "c": {
+        "lair": [
+          6,
+          5,
+          5
+        ],
+        "heart": 5,
+        "quota": 39,
+        "visitors": [
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 7
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 41,
+      "path": [
+        0,
+        2,
+        0,
+        1,
+        1,
+        2,
+        2,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "cutoff": 6,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 13
+    },
+    {
+      "c": {
+        "lair": [
+          6,
+          6,
+          6
+        ],
+        "heart": 8,
+        "quota": 31,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          }
+        ]
+      },
+      "peak": 33,
+      "path": [
+        0,
+        2,
+        1,
+        0,
+        0,
+        2,
+        1,
+        1,
+        0,
+        0,
+        2,
+        1
+      ],
+      "cutoff": 10,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 1,
+      "first": 0,
+      "random": 3
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          6,
+          6
+        ],
+        "heart": 9,
+        "quota": 32,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 7
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 7
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 33,
+      "path": [
+        2,
+        0,
+        1,
+        2,
+        0,
+        1,
+        1,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 4
+    },
+    {
+      "c": {
+        "lair": [
+          6,
+          6,
+          6
+        ],
+        "heart": 7,
+        "quota": 44,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 44,
+      "path": [
+        1,
+        0,
+        2,
+        1,
+        2,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        1
+      ],
+      "cutoff": 7,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 7
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          6,
+          5
+        ],
+        "heart": 5,
+        "quota": 43,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 43,
+      "path": [
+        1,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        2,
+        1,
+        0,
+        1,
+        2
+      ],
+      "cutoff": 10,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 1
+    },
+    {
+      "c": {
+        "lair": [
+          6,
+          6,
+          5
+        ],
+        "heart": 5,
+        "quota": 48,
+        "visitors": [
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 50,
+      "path": [
+        0,
+        2,
+        0,
+        1,
+        2,
+        0,
+        0,
+        1,
+        0,
+        2,
+        2,
+        1
+      ],
+      "cutoff": 9,
+      "greedy": 0,
+      "two": 1,
+      "tactical": 0,
+      "first": 0,
+      "random": 6
+    },
+    {
+      "c": {
+        "lair": [
+          6,
+          5,
+          5
+        ],
+        "heart": 7,
+        "quota": 45,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 47,
+      "path": [
+        1,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0,
+        1,
+        2,
+        0,
+        1,
+        2
+      ],
+      "cutoff": 7,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 6
+    },
+    {
+      "c": {
+        "lair": [
+          6,
+          6,
+          5
+        ],
+        "heart": 9,
+        "quota": 46,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 46,
+      "path": [
+        1,
+        2,
+        0,
+        1,
+        1,
+        2,
+        1,
+        0,
+        1,
+        2,
+        2,
+        0
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 6
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          6,
+          5
+        ],
+        "heart": 6,
+        "quota": 39,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 7
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 39,
+      "path": [
+        1,
+        0,
+        0,
+        1,
+        2,
+        2,
+        2,
+        1,
+        0,
+        1,
+        2,
+        0
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 4
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          6
+        ],
+        "heart": 8,
+        "quota": 37,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 39,
+      "path": [
+        2,
+        1,
+        0,
+        2,
+        1,
+        2,
+        2,
+        0,
+        2,
+        1,
+        2,
+        0
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 7
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          6
+        ],
+        "heart": 8,
+        "quota": 52,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 52,
+      "path": [
+        2,
+        1,
+        2,
+        0,
+        1,
+        1,
+        2,
+        0,
+        2,
+        2,
+        0,
+        1
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 13
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          5
+        ],
+        "heart": 7,
+        "quota": 34,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 35,
+      "path": [
+        1,
+        2,
+        0,
+        0,
+        0,
+        2,
+        2,
+        1,
+        1,
+        2,
+        1,
+        0
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 1
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          6,
+          6
+        ],
+        "heart": 6,
+        "quota": 37,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 7
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 38,
+      "path": [
+        1,
+        0,
+        2,
+        1,
+        0,
+        0,
+        2,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      "cutoff": 9,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 6
+    },
+    {
+      "c": {
+        "lair": [
+          6,
+          5,
+          5
+        ],
+        "heart": 8,
+        "quota": 28,
+        "visitors": [
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          }
+        ]
+      },
+      "peak": 29,
+      "path": [
+        0,
+        0,
+        0,
+        2,
+        1,
+        1,
+        2,
+        0,
+        2,
+        0,
+        0,
+        1
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 3
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          6,
+          6
+        ],
+        "heart": 7,
+        "quota": 49,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          }
+        ]
+      },
+      "peak": 51,
+      "path": [
+        1,
+        0,
+        2,
+        1,
+        0,
+        2,
+        2,
+        1,
+        1,
+        0,
+        2,
+        0
+      ],
+      "cutoff": 9,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 5
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          5
+        ],
+        "heart": 8,
+        "quota": 34,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 34,
+      "path": [
+        1,
+        2,
+        1,
+        0,
+        1,
+        2,
+        1,
+        0,
+        1,
+        2,
+        2,
+        0
+      ],
+      "cutoff": 10,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 5
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          6,
+          6
+        ],
+        "heart": 9,
+        "quota": 36,
+        "visitors": [
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 7
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 37,
+      "path": [
+        2,
+        0,
+        1,
+        2,
+        2,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        2
+      ],
+      "cutoff": 10,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 9
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          6
+        ],
+        "heart": 8,
+        "quota": 38,
+        "visitors": [
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 7
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 40,
+      "path": [
+        0,
+        2,
+        1,
+        2,
+        2,
+        0,
+        1,
+        2,
+        0,
+        0,
+        1,
+        1
+      ],
+      "cutoff": 5,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 2
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          6
+        ],
+        "heart": 6,
+        "quota": 42,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 42,
+      "path": [
+        2,
+        1,
+        0,
+        2,
+        1,
+        2,
+        1,
+        0,
+        1,
+        2,
+        1,
+        0
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 2
+    },
+    {
+      "c": {
+        "lair": [
+          6,
+          5,
+          6
+        ],
+        "heart": 7,
+        "quota": 33,
+        "visitors": [
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 4
+          },
+          {
+            "weak": 0,
+            "guard": 7
+          }
+        ]
+      },
+      "peak": 35,
+      "path": [
+        0,
+        1,
+        2,
+        0,
+        0,
+        1,
+        2,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      "cutoff": 11,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 7
+    },
+    {
+      "c": {
+        "lair": [
+          5,
+          5,
+          6
+        ],
+        "heart": 8,
+        "quota": 40,
+        "visitors": [
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 2,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          },
+          {
+            "weak": 1,
+            "guard": 5
+          },
+          {
+            "weak": 0,
+            "guard": 6
+          },
+          {
+            "weak": 2,
+            "guard": 4
+          },
+          {
+            "weak": 1,
+            "guard": 6
+          },
+          {
+            "weak": 0,
+            "guard": 5
+          }
+        ]
+      },
+      "peak": 42,
+      "path": [
+        2,
+        1,
+        1,
+        2,
+        0,
+        2,
+        2,
+        1,
+        0,
+        2,
+        1,
+        0
+      ],
+      "cutoff": 6,
+      "greedy": 0,
+      "two": 0,
+      "tactical": 0,
+      "first": 0,
+      "random": 0
+    }
+  ]
+}
