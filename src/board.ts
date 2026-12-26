@@ -47,14 +47,40 @@ const insignia = [
 export function board(s: State, target?: Action) {
   const v = s.c.visitors[s.t - 1]!,
     next = s.c.visitors[s.t]
+  const upcoming = 4 * Math.ceil((s.t + 1) / 4)
+  const boss = s.c.visitors[upcoming - 1]
+  const portrait = '<i aria-hidden="true" class="token t' + v.weak + '"></i>'
+  const warning = champion(s.t) ? '<b class="crown">Double stakes</b>' : ''
   return (
     stats(s) +
     box(
-      between('<h3>' + title(v, s.t) + '</h3>', cap('Guard ' + v.guard)) +
-        small('Weak to ' + rooms[v.weak] + ' · Resists ' + rooms[(v.weak + 1) % 3]) +
-        (champion(s.t) ? '<b>Double reward or damage</b>' : '') +
-        (next ? small('Next · ' + title(next, s.t + 1) + ' · Guard ' + next.guard) : ''),
-      'callout',
+      portrait +
+        box(
+          between('<h3>' + title(v, s.t) + '</h3>', cap('Guard ' + v.guard)) +
+            small('Weak to ' + rooms[v.weak] + ' · Resists ' + rooms[(v.weak + 1) % 3]) +
+            warning,
+          'profile',
+        ),
+      'callout visitor',
+    ) +
+    box(
+      (next
+        ? small('Next · ' + title(next, s.t + 1) + ' · Guard ' + next.guard)
+        : small('Final visitor · Double stakes')) +
+        (boss && upcoming !== s.t + 1
+          ? small(
+              '<i class="token t3" aria-hidden="true"></i> ' +
+                upcoming +
+                ' · ' +
+                guests[boss.weak] +
+                ' · Guard ' +
+                boss.guard +
+                ' · ' +
+                rooms[boss.weak] +
+                ' +2',
+            )
+          : ''),
+      'queue',
     ) +
     cap('Lure into one chamber') +
     box(
@@ -74,7 +100,16 @@ export function board(s: State, target?: Action) {
           return option(
             i,
             gem +
-              box('<strong>' + room + '</strong>' + bar, 'room') +
+              box(
+                '<strong>' +
+                  room +
+                  '</strong>' +
+                  bar +
+                  (next
+                    ? small('Use ' + Math.max(1, s.power[i]! - 3) + ' · Rest ' + Math.min(6, s.power[i]! + 1))
+                    : ''),
+                'room',
+              ) +
               box(
                 '<b class="' +
                   (e.damage ? 'danger' : 'reward') +
@@ -92,7 +127,7 @@ export function board(s: State, target?: Action) {
         .join(''),
       'stack',
     ) +
-    box('Used chamber −3 power · Resting chambers +1', 'legend')
+    (next ? box('Next power if used (−3) or rested (+1) · Max 6', 'legend') : '')
   )
 }
 export function reference(s: State) {
