@@ -4,11 +4,11 @@ import { frame } from './src/frame/plugin.ts'
 export default defineConfig({
   plugins: [
     frame({
-      name: 'The Living Dungeon',
+      name: 'The King’s Portion',
       shortName: 'Maw',
-      description: 'Run a dungeon that feeds on its visitors.',
-      bar: '#742e27',
-      paper: '#f6ebd9',
+      description: 'You divide the feast. Your rival chooses a platter before you eat.',
+      bar: '#843f37',
+      paper: '#faf9f5',
     }),
   ],
 })
