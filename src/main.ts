@@ -1,10 +1,25 @@
 import { start } from './frame/start.ts'
 import './style.css'
+import './court.css'
 import { board, idle, masthead, targets } from './board.ts'
-import { key, loadGame, move, startMatch, storeGame, type Move } from './game.ts'
+import { move, startLesson, startMatch, type Game, type Move } from './game.ts'
 import { glyph, ui } from './art.ts'
-import { sheet, type Draft } from './sheets.ts'
-import { actions, cards, stock, type Action, type Faction, type Pair, type Seat } from './rules.ts'
+import { sheet } from './sheets.ts'
+import {
+  classroom,
+  configure,
+  matchFrom,
+  prepare,
+  royalHall,
+  selectKitchen,
+  selectTechnique,
+  type Draft,
+} from './lobby.ts'
+import { afterBout, champion, stages, victory, type Tour } from './court.ts'
+import type { Rival } from './ai.ts'
+import { performanceAtTable } from './reactions.ts'
+import { restore, record } from './session.ts'
+import { actions, cards, stock, type Action, type Faction, type Seat } from './rules.ts'
 import { effect } from './sound.ts'
 
 start()
@@ -13,7 +28,7 @@ const main = document.querySelector('main')!
 const dialog = document.querySelector('dialog')!
 const notice = document.getElementById('notice')!
 let volatile = false
-function read() {
+function read(key: string) {
   try {
     return localStorage.getItem(key)
   } catch {
@@ -21,21 +36,28 @@ function read() {
     return null
   }
 }
-let { game, sound } = loadGame(read())
+const session = restore(read)
+let home = session.active === 'hall'
+let game = (session.active === 'hall' ? null : session.slots[session.active]) ?? startMatch()
 let focus = idle()
-let draft: Draft = { pair: [], enemy: [], drink: game.drink }
+let draft: Draft
+let drink = game.drink
 let pending = 0
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const reactions = performanceAtTable(main, reduced)
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
 const cue = (name: Parameters<typeof effect>[0]) => {
-  if (sound) effect(name)
+  if (session.sound) effect(name)
 }
 
 function save() {
-  try {
-    localStorage.setItem(key, storeGame(game, sound))
-  } catch {
-    volatile = true
-  }
+  record(session, home ? null : game, (key, data) => {
+    try {
+      localStorage.setItem(key, data)
+    } catch {
+      volatile = true
+    }
+  })
 }
 function message(text: string) {
   notice.textContent = text
@@ -53,8 +75,10 @@ function draw(animate = false) {
       .querySelectorAll<HTMLElement>('[data-cut]')
       .forEach((el) => old.set(el.dataset.cut!, el.getBoundingClientRect()))
   }
-  header.innerHTML = masthead(game, sound)
-  main.innerHTML = board(game, focus)
+  header.innerHTML = masthead(game, session.sound, home)
+  reactions.stop()
+  main.innerHTML = home ? royalHall(session) : board(game, focus)
+  if (!home) reactions.show(game)
   if (active && !dialog.open)
     document.querySelector<HTMLElement>('[data-op="' + active + '"]')?.focus({ preventScroll: true })
   if (old.size) {
@@ -87,8 +111,12 @@ function commit(m: Move) {
   focus = idle()
   save()
   draw(m.type === 'swap' || m.type === 'tech' || m.type === 'serve')
-  if (m.type === 'swap' || m.type === 'tech') cue('cut')
-  else if (m.type !== 'drink') {
+  if (m.type === 'serve') reactions.served(game)
+  if (m.type === 'eat') reactions.dine(game)
+  if (m.type === 'swap' || m.type === 'tech') {
+    cue('cut')
+    reactions.offer(game)
+  } else if (m.type !== 'drink') {
     cue(m.type === 'serve' ? 'plate' : 'knock')
     if (m.type !== 'serve') main.scrollTop = 0
     if (!reduced.matches)
@@ -103,13 +131,16 @@ function commit(m: Move) {
 }
 
 function openSheet(page: string, keep = false) {
-  if (page === 'setup' && !keep) {
-    draft = { pair: [...game.setup.pairs[0]], enemy: [...game.setup.pairs[1]], drink: game.drink }
-  }
-  if (page === 'broth' && !keep) draft.drink = { ...game.drink }
+  if (page === 'broth' && !keep) drink = { ...game.drink }
   const scroll = keep ? dialog.scrollTop : 0
-  const active = (document.activeElement as HTMLElement | null)?.dataset.op
-  const [title, body] = sheet(page, game, draft, volatile)
+  const active = (document.activeElement as HTMLElement | null)?.dataset
+  const [title, body] =
+    page === 'setup'
+      ? configure(draft, session)
+      : page === 'lessons' || page === 'challenges'
+        ? classroom(session, page === 'challenges')
+        : sheet(page, game, drink, volatile, session)
+  dialog.dataset.page = page
   dialog.innerHTML =
     '<div class="sheet-title"><h2 id="heading">' +
     title +
@@ -120,8 +151,10 @@ function openSheet(page: string, keep = false) {
     '</div>'
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = scroll
-  if (keep && active)
-    dialog.querySelector<HTMLElement>('[data-op="' + active + '"]')?.focus({ preventScroll: true })
+  if (keep && active) {
+    const source = active.role ? '[data-role="' + active.role + '"]' : '[data-op="' + active.op + '"]'
+    dialog.querySelector<HTMLElement>(source)?.focus({ preventScroll: true })
+  } else dialog.querySelector<HTMLElement>('[data-op="close"]')?.focus({ preventScroll: true })
 }
 
 function swap(a: number, b: number) {
@@ -156,6 +189,7 @@ function select(i: number) {
   } else focus.selected = i
   cue('tap')
   draw()
+  if (focus.selected !== null) reactions.track(game, focus.selected)
 }
 
 function useCard(id: string) {
@@ -167,19 +201,54 @@ function useCard(id: string) {
   notice.textContent = cards[id]!.text
 }
 
+function visit(next: Game | null) {
+  home = !next
+  if (next) game = next
+  focus = idle()
+  cue(home ? 'tap' : 'knock')
+  save()
+  draw()
+  main.scrollTop = 0
+}
+function planCup(tour: Tour) {
+  const rival = stages(tour.seed)[tour.wins.length]!
+  draft = prepare(session, rival, tour)
+  openSheet('setup')
+}
+function tournament(fresh = false) {
+  const cup = session.slots.cup
+  if (fresh || !cup) return planCup({ seed: randomSeed(), wins: [] })
+  if (champion(cup)) {
+    visit(cup)
+    return openSheet('bracket')
+  }
+  if (cup.step !== 'end') return visit(cup)
+  return planCup(victory(cup) ? afterBout(cup) : cup.setup.tour!)
+}
+dialog.addEventListener('change', (event) => {
+  const select = event.target
+  if (!(select instanceof HTMLSelectElement)) return
+  selectTechnique(draft, Number(select.dataset.role) as Seat, select.value)
+  openSheet('setup', true)
+})
 function dispatch(op: string) {
+  if (reactions.paused) return
   const [kind, arg] = op.split(':')
   if (kind === 'pair' || kind === 'enemy') {
-    const pair = draft[kind]
-    if (pair.includes(arg as Faction)) pair.splice(pair.indexOf(arg as Faction), 1)
-    else {
-      if (pair.length === 2) pair.shift()
-      pair.push(arg as Faction)
-    }
+    selectKitchen(draft, kind, arg as Faction)
     return openSheet('setup', true)
   }
+  if (kind === 'habit') {
+    draft.habit = Number(arg)
+    return openSheet('setup', true)
+  }
+  if (kind === 'trace' && dialog.open && dialog.dataset.page?.startsWith('trace:')) {
+    openSheet(op, true)
+    dialog.querySelector('.verdict')?.scrollIntoView({ block: 'nearest' })
+    return
+  }
   if (kind === 'glory' || kind === 'appetite') {
-    draft.drink[kind] += Number(arg)
+    drink[kind] += Number(arg)
     return openSheet('broth', true)
   }
   if (dialog.open) dialog.close()
@@ -187,14 +256,32 @@ function dispatch(op: string) {
   if (op.startsWith('pick-')) {
     focus.pick = Number(op.slice(5)) as Seat
     cue('plate')
-    return draw()
+    draw()
+    return reactions.inspect(game, focus.pick)
   }
   if (kind === 'card') return useCard(arg!)
+  if (kind === 'rival') {
+    draft = prepare(session, arg as Rival)
+    return openSheet('setup')
+  }
+  if (kind === 'practice' || kind === 'lesson') {
+    const old = session.slots.practice
+    const i = Number(arg)
+    return visit(kind === 'practice' && old?.lesson === i && old.step !== 'end' ? old : startLesson(i))
+  }
   switch (op) {
+    case 'hall':
+      return visit(null)
+    case 'resume':
+      return visit(session.slots.duel)
+    case 'tournament':
+      return tournament()
+    case 'new-cup':
+      return tournament(true)
     case 'close':
       return
     case 'sound':
-      sound = !sound
+      session.sound = !session.sound
       save()
       draw()
       cue('plate')
@@ -205,38 +292,25 @@ function dispatch(op: string) {
     case 'undo':
       return commit({ type: 'tech', action: null })
     case 'serve':
-      return commit({ type: 'serve', take: focus.pick })
+      return reactions.serve(game, () => commit({ type: 'serve', take: focus.pick }))
     case 'set-drink':
-      return commit({ type: 'drink', drink: draft.drink })
+      return commit({ type: 'drink', drink })
     case 'eat':
       if (stock(game.s.diners[0]) && game.moves.at(-1)?.type !== 'drink') return openSheet('broth')
       return commit({ type: 'eat' })
     case 'dine':
-      game = move(game, { type: 'drink', drink: draft.drink })
+      game = move(game, { type: 'drink', drink })
       return commit({ type: 'eat' })
     case 'next':
       return commit({ type: 'next' })
     case 'confirm-wake':
       return commit({ type: 'wake' })
     case 'begin':
+      return visit(startMatch(matchFrom(draft, randomSeed())))
     case 'example':
+      return visit(startMatch())
     case 'retry':
-      game = startMatch(
-        op === 'begin'
-          ? {
-              seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
-              pairs: [draft.pair as Pair, draft.enemy as Pair],
-            }
-          : op === 'example'
-            ? undefined
-            : game.setup,
-      )
-      focus = idle()
-      cue('knock')
-      save()
-      draw()
-      main.scrollTop = 0
-      return
+      return visit(startMatch(game.setup))
     default:
       return openSheet(op)
   }
@@ -255,7 +329,16 @@ document.addEventListener(
   true,
 )
 main.addEventListener('pointerdown', (event) => {
-  if (game.step !== 'offer' || game.s.carver || focus.target || !event.isPrimary || event.button !== 0) return
+  if (
+    home ||
+    reactions.paused ||
+    game.step !== 'offer' ||
+    game.s.carver ||
+    focus.target ||
+    !event.isPrimary ||
+    event.button !== 0
+  )
+    return
   const el = (event.target as HTMLElement).closest<HTMLElement>('button[data-cut]')
   if (!el) return
   el.setPointerCapture(event.pointerId)
@@ -270,6 +353,7 @@ main.addEventListener('pointermove', (e) => {
   if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return
   if (!drag.ghost) {
     const img = drag.el.querySelector('img')!
+    reactions.track(game, drag.i)
     drag.ghost = img.cloneNode() as HTMLElement
     drag.ghost.className = 'ghost'
     drag.ghost.style.width = img.clientWidth + 'px'
@@ -320,7 +404,7 @@ document.addEventListener('click', (e) => {
   if (el && !el.disabled) dispatch(el.dataset.op!)
 })
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !dialog.open) {
+  if (e.key === 'Escape' && !dialog.open && !reactions.paused) {
     focus = idle()
     draw()
   }

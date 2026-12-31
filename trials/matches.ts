@@ -1,5 +1,5 @@
 // Keep competition on the same public decision API as the phone game.
-import { carve, choose, order, pick, wake, type Strategy } from '../src/ai.ts'
+import { carve, choose, order, pick, wake, type Options, type Strategy } from '../src/ai.ts'
 import {
   advance,
   cards,
@@ -14,6 +14,8 @@ import {
   use,
   type Diner,
   type Drink,
+  type Hands,
+  type ForkFee,
   type Pair,
   type Seat,
   type State,
@@ -31,17 +33,18 @@ function equity(d: Diner, final = false) {
 // Visible hand sizes and beliefs about the rival's hand remain intact.
 function playable(s: State, seat: Seat, variant: Variant): State {
   if (typeof variant === 'string') return s
+  if (variant.seat !== undefined && seat !== variant.seat) return s
   const d = s.diners[seat]
   const diners: State['diners'] = [...s.diners]
   diners[seat] = { ...d, hand: d.hand.filter((id) => id !== variant.omit) }
   return { ...s, diners }
 }
 
-function serve(s: State, strategy: Strategy, variant: Variant) {
+function serve(s: State, strategy: Strategy, variant: Variant, settings: Settings) {
   const firstPick = variant === 'carver-picks'
   const options = [
     { strategy, firstPick },
-    { strategy: 'gullet', firstPick },
+    { strategy: 'gullet', ...settings.rival, firstPick },
   ] as const
   const c = s.carver,
     t = other(c)
@@ -73,7 +76,10 @@ function serve(s: State, strategy: Strategy, variant: Variant) {
     return {
       card,
       targets: ready.played[i]?.targets,
-      paid: card ? cost(s.diners[i], card) : 0,
+      paid: card ? cost(s.diners[i], card, s.forkFee) : 0,
+      eaten: portion.eat,
+      spice: portion.spice,
+      bones: portion.bones,
       family: card ? cards[card]!.faction : null,
       appetite: orders[i].appetite,
       cash: orders[i].glory,
@@ -100,21 +106,25 @@ function serve(s: State, strategy: Strategy, variant: Variant) {
   return { row, next }
 }
 
-export type Variant = 'standard' | 'carver-picks' | 'empty-stock' | { omit: string }
+export type Variant = 'standard' | 'carver-picks' | 'empty-stock' | { omit: string; seat?: Seat }
+type Settings = { forkFee?: ForkFee; openings?: Hands; rival?: Pick<Options, 'strategy' | 'habit'> }
+
 export function game(
   seed: number,
   pair: [Pair, Pair],
   start: Seat,
   strategy: Strategy,
   variant: Variant = 'standard',
+  settings: Settings = {},
 ) {
-  let s = initial(seed, pair, start)
+  let s = initial(seed, pair, start, settings.openings)
   if (variant === 'empty-stock') {
     for (const d of s.diners) d.bones = 0
   }
+  if (settings.forkFee !== undefined) s.forkFee = settings.forkFee
   const rounds = []
   while (!s.over) {
-    const { row, next } = serve(s, strategy, variant)
+    const { row, next } = serve(s, strategy, variant, settings)
     rounds.push(row)
     s = next
   }
@@ -138,6 +148,7 @@ export function campaign(
   replicates: number,
   strategy: Strategy,
   variant: Variant = 'standard',
+  settings: Settings = {},
 ) {
   const games: Game[] = []
   let seed = base
@@ -145,7 +156,7 @@ export function campaign(
     for (const b of pairs.slice(i)) {
       for (let k = 0; k < replicates; k++) {
         const lineup: [Pair, Pair] = k % 2 ? [b, a] : [a, b]
-        for (const start of seats) games.push(game(seed, lineup, start, strategy, variant))
+        for (const start of seats) games.push(game(seed, lineup, start, strategy, variant, settings))
         seed++
       }
     }

@@ -1,5 +1,7 @@
 # Is the feast worth manipulating?
 
+[New household, learning and Long Fork trials](COURT.md) · This report preserves the original Gullet baseline.
+
 **Keep the chooser’s privilege.** When the chooser picks first, Gullet makes two attractive platters on 87.9% of turns. Give the carver first pick and that falls to 1.1%. In 217 of 420 matched games this change altered who won or whether they drew. It changes the decisions even when it leaves the winner alone.
 
 [Full results, including all ten divisions of a worked hand](results.md)

@@ -32,7 +32,6 @@ export const ingredients = (cut: Cut) =>
   (cut.bones ? value('bone', cut.bones) : '') +
   (cut.spice ? value('spice', cut.spice) : '')
 export const label = (side: Seat) => (side === 0 ? 'A' : 'B')
-export const player = (seat: Seat) => (seat === 0 ? 'You' : 'Gullet')
 export const svg = (content: string, box = '0 0 24 24') =>
   `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`
 export const paths = {

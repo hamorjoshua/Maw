@@ -3,6 +3,10 @@ import test from 'node:test'
 import { choose } from '../src/ai.ts'
 import {
   advance,
+  actions,
+  cost,
+  use,
+  type Hands,
   divide,
   drinks,
   eat,
@@ -87,4 +91,51 @@ test('the Ribs and Marrow decoy flips the worked ending against the neutral plan
   assert.equal(choose(s, { strategy: 'planner' }).side, 1)
   assert.equal(solve(0), 1)
   assert.equal(solve(1), -1)
+})
+
+test('price experiments work through legal costs in both seats without changing live rules or deals', () => {
+  for (const start of seats) {
+    const native: Pair = ['Butchers', 'Jesters']
+    const outside: Pair = ['Cooks', 'Spicers']
+    const base = initial(145, [native, outside], start)
+    for (const d of base.diners) d.hand = ['long-fork']
+    const seat = other(start)
+    for (const fee of [undefined, 'flat', 1, Infinity] as const) {
+      const state = divide({ ...base, forkFee: fee }, [0, 1])
+      const normal = Number(seat === 1)
+      const price = fee === 'flat' ? 1 : normal + (fee ?? 0)
+      assert.equal(cost(state.diners[seat], 'long-fork', fee), price)
+      const plays = actions(state, seat)
+      assert.equal(plays.length, fee === Infinity ? 0 : 6)
+      if (plays.length) {
+        const after = use(state, seat, plays[0]!)
+        assert.equal(after.diners[seat].bones, state.diners[seat].bones - price)
+      }
+      assert.deepEqual(state.cuts, base.cuts)
+    }
+    assert.equal(cost(base.diners[0], 'long-fork'), 0)
+    assert.equal(cost(base.diners[1], 'long-fork'), 1)
+  }
+})
+test('the contested technique can be withheld from one seat, with all other draws on the same stream', () => {
+  const pair: [Pair, Pair] = [
+    ['Butchers', 'Jesters'],
+    ['Butchers', 'Jesters'],
+  ]
+  const selected: Hands = [
+    ['hush', 'long-fork'],
+    ['hush', 'long-fork'],
+  ]
+  for (const seat of seats) {
+    const normal = game(191, pair, 0, 'gullet', 'standard', { openings: selected })
+    const blocked = game(191, pair, 0, 'gullet', { omit: 'long-fork', seat }, { openings: selected })
+    assert.ok(blocked.cards[seat]!.includes('long-fork'))
+    assert.ok(blocked.rounds.every((r) => r.diners[seat]!.card !== 'long-fork'))
+    for (const s of seats) {
+      const small = normal.cards[s]!,
+        large = blocked.cards[s]!
+      const [short, long] = small.length < large.length ? [small, large] : [large, small]
+      assert.ok(short.every((id) => long.includes(id)))
+    }
+  }
 })

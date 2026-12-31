@@ -130,7 +130,7 @@ function snapshot(s: State, carverBroth: number, chooserBroth: number, lead = 0)
   }
 }
 
-function* groups(pool: Cut[], n: number): Generator<Cut[]> {
+export function* groups(pool: Cut[], n: number): Generator<Cut[]> {
   if (!n) {
     yield []
     return

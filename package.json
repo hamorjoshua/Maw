@@ -13,6 +13,7 @@
     "build": "npm run check && vite build",
     "preview": "vite preview --host",
     "frame": "node src/frame/tools.ts",
+    "court": "node trials/court.ts",
     "trials": "node trials/run.ts",
     "standalone": "node tools/standalone.mjs"
   },

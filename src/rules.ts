@@ -13,7 +13,13 @@ export type Diner = {
   spent: string[]
 }
 export type Action = { id: string; targets: number[] }
+export type Starters = [string, string]
+export type Hands = [Starters | null, Starters | null]
+export type ForkFee = number | 'flat'
 export type State = {
+  // Only set in paired price experiments. Live matches use the kitchen cost.
+  forkFee?: ForkFee
+  openings?: Hands
   seed: number
   course: number
   carver: Seat
@@ -136,8 +142,11 @@ export function stock(diner: Diner): number {
   return diner.broth + Math.floor(diner.bones / 2)
 }
 
-export function cost(diner: Diner, id: string): number {
-  return diner.pair.includes(cards[id]!.faction) ? 0 : 1
+export function cost(diner: Diner, id: string, forkFee: ForkFee = 0): number {
+  const native = diner.pair.includes(cards[id]!.faction)
+  const regular = native ? 0 : 1
+  if (id !== 'long-fork') return regular
+  return forkFee === 'flat' ? 1 : regular + forkFee
 }
 
 export const pantry: Cut[] = [
@@ -183,7 +192,18 @@ function heaviest(seed: number, course: number): Cut | null {
   return deal(seed, course + 1).reduce((a, b) => (a.meat >= b.meat ? a : b))
 }
 
-export function deck(pair: Pair, seed: number): string[] {
+// Each diner can prepare a native knife card and a different native table card.
+export function starterPairs(pair: Pair): Starters[] {
+  const native = Object.keys(cards).filter((id) => pair.includes(cards[id]!.faction))
+  return native
+    .filter((id) => cards[id]!.role !== 'table')
+    .flatMap((knife) =>
+      native
+        .filter((id) => id !== knife && cards[id]!.role !== 'knife')
+        .map((table): Starters => [knife, table]),
+    )
+}
+export function deck(pair: Pair, seed: number, selected?: Starters | null): string[] {
   const rand = random(seed)
   const inPair = (id: string) => pair.includes(cards[id]!.faction)
   const all = Object.keys(cards)
@@ -192,6 +212,18 @@ export function deck(pair: Pair, seed: number): string[] {
     all.filter((id) => !inPair(id)),
     rand,
   )
+  if (selected) {
+    if (
+      !Array.isArray(selected) ||
+      selected.length !== 2 ||
+      !starterPairs(pair).some((p) => p[0] === selected[0] && p[1] === selected[1])
+    )
+      throw new Error('Choose one distinct technique for each role from your kitchens')
+    return [
+      ...selected,
+      ...shuffle([...free.filter((id) => !selected.includes(id)).slice(0, 3), ...paid.slice(0, 2)], rand),
+    ]
+  }
   // Both roles get an opening option that needs no stock. Other cards can
   // come up later once a player has had a chance to collect bones.
   const first = (role: Card['role']) =>
@@ -206,8 +238,8 @@ export function deck(pair: Pair, seed: number): string[] {
   return [...opening, ...shuffle([...free.slice(0, 3), ...paid.slice(0, 2)], rand)]
 }
 
-function handFor(pair: Pair, seed: number, seat: Seat) {
-  return deck(pair, seed ^ (seat === 0 ? 0x1c6d63a9 : 0x714ac917))
+function handFor(pair: Pair, seed: number, seat: Seat, openings?: Hands) {
+  return deck(pair, seed ^ (seat === 0 ? 0x1c6d63a9 : 0x714ac917), openings?.[seat])
 }
 
 // Kitchens with fewer ways to claim bones at the table bring a larger reserve.
@@ -216,7 +248,7 @@ export function startingBones(pair: Pair): number {
   return 1 + provision[pair[0]] + provision[pair[1]]
 }
 
-export function initial(seed: number, pairs: [Pair, Pair], carver: Seat = 0): State {
+export function initial(seed: number, pairs: [Pair, Pair], carver: Seat = 0, openings?: Hands): State {
   const start = (seat: Seat): Diner => {
     const pair = pairs[seat]
     if (pair.length !== 2 || pair[0] === pair[1] || !pair.every((k) => factions.includes(k))) {
@@ -227,12 +259,13 @@ export function initial(seed: number, pairs: [Pair, Pair], carver: Seat = 0): St
       glory: 0,
       bones: startingBones(pair),
       broth: 0,
-      hand: handFor(pair, seed, seat).slice(0, 2),
+      hand: handFor(pair, seed, seat, openings).slice(0, 2),
       spent: [],
     }
   }
   return {
     seed,
+    ...(openings ? { openings } : {}),
     course: 1,
     carver,
     diners: [start(0), start(1)],
@@ -278,7 +311,7 @@ function available(state: State, seat: Seat, id: string): boolean {
   const diner = state.diners[seat]
   const card = cards[id]
   if (!card || card.role === (knife ? 'table' : 'knife')) return false
-  const left = diner.bones - cost(diner, id)
+  const left = diner.bones - cost(diner, id, state.forkFee)
   if (id === 'stockpot') return left >= 1
   if (id === 'marrow') return left >= 0 && (diner.broth > 0 || left >= 2)
   return left >= 0
@@ -346,7 +379,7 @@ export function use(state: State, seat: Seat, action: Action): State {
   }
   let diner: Diner = {
     ...owner,
-    bones: owner.bones - cost(owner, id),
+    bones: owner.bones - cost(owner, id, state.forkFee),
     hand: owner.hand.filter((card) => card !== id),
     spent: [...owner.spent, id],
   }
@@ -494,7 +527,7 @@ export function advance(state: State, wake: Seat | null = null): State {
   const course = state.course + 1
   function draw(seat: Seat) {
     const diner = state.diners[seat]
-    const card = handFor(diner.pair, state.seed, seat)[course]!
+    const card = handFor(diner.pair, state.seed, seat, state.openings)[course]!
     return { ...diner, hand: [...diner.hand, card] }
   }
   return {
