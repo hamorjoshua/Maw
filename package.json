@@ -12,7 +12,9 @@
     "test": "node --test",
     "build": "npm run check && vite build",
     "preview": "vite preview --host",
-    "frame": "node src/frame/tools.ts"
+    "frame": "node src/frame/tools.ts",
+    "trials": "node trials/run.ts",
+    "standalone": "node tools/standalone.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

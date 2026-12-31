@@ -1,8 +1,329 @@
-import { showCheck } from './frame/check.ts'
 import { start } from './frame/start.ts'
 import './style.css'
+import { board, idle, masthead, targets } from './board.ts'
+import { key, loadGame, move, startMatch, storeGame, type Move } from './game.ts'
+import { glyph, ui } from './art.ts'
+import { sheet, type Draft } from './sheets.ts'
+import { actions, cards, stock, type Action, type Faction, type Pair, type Seat } from './rules.ts'
+import { effect } from './sound.ts'
 
 start()
+const header = document.querySelector('header')!
+const main = document.querySelector('main')!
+const dialog = document.querySelector('dialog')!
+const notice = document.getElementById('notice')!
+let volatile = false
+function read() {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    volatile = true
+    return null
+  }
+}
+let { game, sound } = loadGame(read())
+let focus = idle()
+let draft: Draft = { pair: [], enemy: [], drink: game.drink }
+let pending = 0
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const cue = (name: Parameters<typeof effect>[0]) => {
+  if (sound) effect(name)
+}
 
-// The game goes here. Until there is one, this page reports what the frame is doing.
-showCheck(document.querySelector('main')!)
+function save() {
+  try {
+    localStorage.setItem(key, storeGame(game, sound))
+  } catch {
+    volatile = true
+  }
+}
+function message(text: string) {
+  notice.textContent = text
+  notice.className = 'toast'
+  clearTimeout(pending)
+  pending = window.setTimeout(() => {
+    notice.className = 'sr'
+  }, 3000)
+}
+function draw(animate = false) {
+  const active = (document.activeElement as HTMLElement | null)?.dataset.op
+  const old = new Map<string, DOMRect>()
+  if (animate && !reduced.matches) {
+    main
+      .querySelectorAll<HTMLElement>('[data-cut]')
+      .forEach((el) => old.set(el.dataset.cut!, el.getBoundingClientRect()))
+  }
+  header.innerHTML = masthead(game, sound)
+  main.innerHTML = board(game, focus)
+  if (active && !dialog.open)
+    document.querySelector<HTMLElement>('[data-op="' + active + '"]')?.focus({ preventScroll: true })
+  if (old.size) {
+    main.querySelectorAll<HTMLElement>('[data-cut]').forEach((el) => {
+      const prev = old.get(el.dataset.cut!)!
+      const rect = el.getBoundingClientRect()
+      const dx = prev.left - rect.left + (prev.width - rect.width) / 2
+      const dy = prev.top - rect.top + (prev.height - rect.height) / 2
+      if (Math.abs(dx) + Math.abs(dy) < 3) return
+      el.style.zIndex = '5'
+      const animation = el.animate(
+        [
+          { translate: dx + 'px ' + dy + 'px' },
+          { translate: dx / 2 + 'px ' + (dy / 2 - 25) + 'px', scale: 1.12 },
+          { translate: '0px 0px' },
+        ],
+        { duration: 320, easing: 'ease-in-out' },
+      )
+      animation.onfinish = () => {
+        el.style.zIndex = ''
+      }
+    })
+  }
+  notice.className = 'sr'
+  notice.textContent = main.querySelector('.task')!.textContent
+}
+
+function commit(m: Move) {
+  game = move(game, m)
+  focus = idle()
+  save()
+  draw(m.type === 'swap' || m.type === 'tech' || m.type === 'serve')
+  if (m.type === 'swap' || m.type === 'tech') cue('cut')
+  else if (m.type !== 'drink') {
+    cue(m.type === 'serve' ? 'plate' : 'knock')
+    if (m.type !== 'serve') main.scrollTop = 0
+    if (!reduced.matches)
+      main.querySelector('.dishes, .outcome')?.animate(
+        [
+          { opacity: 0.45, translate: '0 9px' },
+          { opacity: 1, translate: '0 0' },
+        ],
+        { duration: 290 },
+      )
+  }
+}
+
+function openSheet(page: string, keep = false) {
+  if (page === 'setup' && !keep) {
+    draft = { pair: [...game.setup.pairs[0]], enemy: [...game.setup.pairs[1]], drink: game.drink }
+  }
+  if (page === 'broth' && !keep) draft.drink = { ...game.drink }
+  const scroll = keep ? dialog.scrollTop : 0
+  const active = (document.activeElement as HTMLElement | null)?.dataset.op
+  const [title, body] = sheet(page, game, draft, volatile)
+  dialog.innerHTML =
+    '<div class="sheet-title"><h2 id="heading">' +
+    title +
+    '</h2>' +
+    ui('close', glyph('close'), '', 'aria-label="Close"') +
+    '</div><div class="content">' +
+    body +
+    '</div>'
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = scroll
+  if (keep && active)
+    dialog.querySelector<HTMLElement>('[data-op="' + active + '"]')?.focus({ preventScroll: true })
+}
+
+function swap(a: number, b: number) {
+  const split = game.s.split
+  if (split.includes(a) === split.includes(b)) return
+  const next = split.map((i) => (i === a ? b : i === b ? a : i))
+  if (game.s.played[0]?.id === 'pepper-mill') {
+    const p = game.s.played[0]
+    const valid = actions({ ...game.base, split: next }, 0).some(
+      (x) => x.id === p.id && x.targets[0] === p.targets[0],
+    )
+    if (!valid) {
+      focus = idle()
+      draw()
+      return message('No spice would be left opposite the mill. Undo Pepper Mill first.')
+    }
+  }
+  commit({ type: 'swap', split: next })
+}
+function select(i: number) {
+  const { target, selected } = focus
+  if (i === selected) focus.selected = null
+  else if (target) {
+    const chosen = selected === null ? [i] : [selected, i]
+    const legal = targets(game, focus).filter((p) => chosen.every((v, k) => p[k] === v))
+    if (!legal.length) return
+    if (chosen.length === legal[0]!.length)
+      return commit({ type: 'tech', action: { id: target, targets: chosen } })
+    focus.selected = i
+  } else if (selected !== null && game.s.split.includes(i) !== game.s.split.includes(selected)) {
+    return swap(i, selected)
+  } else focus.selected = i
+  cue('tap')
+  draw()
+}
+
+function useCard(id: string) {
+  const first: Action | undefined = actions(game.base, 0).find((a) => a.id === id)
+  if (!first) return
+  if (!first.targets.length) return commit({ type: 'tech', action: first })
+  focus = { ...idle(), target: id }
+  draw()
+  notice.textContent = cards[id]!.text
+}
+
+function dispatch(op: string) {
+  const [kind, arg] = op.split(':')
+  if (kind === 'pair' || kind === 'enemy') {
+    const pair = draft[kind]
+    if (pair.includes(arg as Faction)) pair.splice(pair.indexOf(arg as Faction), 1)
+    else {
+      if (pair.length === 2) pair.shift()
+      pair.push(arg as Faction)
+    }
+    return openSheet('setup', true)
+  }
+  if (kind === 'glory' || kind === 'appetite') {
+    draft.drink[kind] += Number(arg)
+    return openSheet('broth', true)
+  }
+  if (dialog.open) dialog.close()
+  if (op.startsWith('cut-')) return select(Number(op.slice(4)))
+  if (op.startsWith('pick-')) {
+    focus.pick = Number(op.slice(5)) as Seat
+    cue('plate')
+    return draw()
+  }
+  if (kind === 'card') return useCard(arg!)
+  switch (op) {
+    case 'close':
+      return
+    case 'sound':
+      sound = !sound
+      save()
+      draw()
+      cue('plate')
+      return
+    case 'cancel':
+      focus = idle()
+      return draw()
+    case 'undo':
+      return commit({ type: 'tech', action: null })
+    case 'serve':
+      return commit({ type: 'serve', take: focus.pick })
+    case 'set-drink':
+      return commit({ type: 'drink', drink: draft.drink })
+    case 'eat':
+      if (stock(game.s.diners[0]) && game.moves.at(-1)?.type !== 'drink') return openSheet('broth')
+      return commit({ type: 'eat' })
+    case 'dine':
+      game = move(game, { type: 'drink', drink: draft.drink })
+      return commit({ type: 'eat' })
+    case 'next':
+      return commit({ type: 'next' })
+    case 'confirm-wake':
+      return commit({ type: 'wake' })
+    case 'begin':
+    case 'example':
+    case 'retry':
+      game = startMatch(
+        op === 'begin'
+          ? {
+              seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+              pairs: [draft.pair as Pair, draft.enemy as Pair],
+            }
+          : op === 'example'
+            ? undefined
+            : game.setup,
+      )
+      focus = idle()
+      cue('knock')
+      save()
+      draw()
+      main.scrollTop = 0
+      return
+    default:
+      return openSheet(op)
+  }
+}
+
+// Native buttons remain usable by keyboard or tap. Pointer capture adds free
+// dragging across platters without intercepting touches outside movable cuts.
+type Drag = { x: number; y: number; i: number; el: HTMLElement; pointer: number; ghost?: HTMLElement }
+let drag: Drag | null = null
+let dragged = false
+document.addEventListener(
+  'pointerdown',
+  () => {
+    dragged = false
+  },
+  true,
+)
+main.addEventListener('pointerdown', (event) => {
+  if (game.step !== 'offer' || game.s.carver || focus.target || !event.isPrimary || event.button !== 0) return
+  const el = (event.target as HTMLElement).closest<HTMLElement>('button[data-cut]')
+  if (!el) return
+  el.setPointerCapture(event.pointerId)
+  drag = { x: event.clientX, y: event.clientY, i: Number(el.dataset.cut), el, pointer: event.pointerId }
+})
+function under(e: PointerEvent) {
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-cut]')
+  if (el && drag && game.s.split.includes(Number(el.dataset.cut)) !== game.s.split.includes(drag.i)) return el
+}
+main.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.pointer) return
+  if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return
+  if (!drag.ghost) {
+    const img = drag.el.querySelector('img')!
+    drag.ghost = img.cloneNode() as HTMLElement
+    drag.ghost.className = 'ghost'
+    drag.ghost.style.width = img.clientWidth + 'px'
+    drag.el.classList.add('dragging')
+    document.body.append(drag.ghost)
+    dragged = true
+  }
+  drag.ghost.style.left = e.clientX + 'px'
+  drag.ghost.style.top = e.clientY + 'px'
+  main.querySelector('.hovered')?.classList.remove('hovered')
+  under(e)?.classList.add('hovered')
+})
+// Prevent the browser from interpreting a cut drag as a fling and swallowing
+// the very next tap while the simulated momentum is still active.
+main.addEventListener(
+  'touchmove',
+  (e) => {
+    if (drag?.ghost && e.cancelable) e.preventDefault()
+  },
+  { passive: false },
+)
+function release(e: PointerEvent) {
+  if (!drag || drag.pointer !== e.pointerId) return
+  const el = e.type === 'pointerup' && drag.ghost ? under(e) : null
+  const from = drag.i
+  drag.el.classList.remove('dragging')
+  drag.ghost?.remove()
+  main.querySelector('.hovered')?.classList.remove('hovered')
+  drag = null
+  if (el) swap(from, Number(el.dataset.cut))
+}
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+  main.addEventListener(event, release)
+document.addEventListener('click', (e) => {
+  if (dragged && e.detail > 0) {
+    dragged = false
+    return
+  }
+  if (
+    e.target === dialog &&
+    (e.clientX < dialog.getBoundingClientRect().left ||
+      e.clientX > dialog.getBoundingClientRect().right ||
+      e.clientY < dialog.getBoundingClientRect().top ||
+      e.clientY > dialog.getBoundingClientRect().bottom)
+  )
+    return dialog.close()
+  const el = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-op]')
+  if (el && !el.disabled) dispatch(el.dataset.op!)
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !dialog.open) {
+    focus = idle()
+    draw()
+  }
+})
+draw()
+if (volatile) message('Saving is unavailable. Keep this tab open to continue your feast.')
