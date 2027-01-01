@@ -1,7 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { carve, choose, order, rivals, type Rival } from './ai.ts'
-import { afterBout, boutSeed, champion, court, preparation, stages, victory, type Tour } from './court.ts'
+import {
+  afterBout,
+  boutSeed,
+  champion,
+  court,
+  openingsFor,
+  preparation,
+  resting,
+  stages,
+  victory,
+  type Tour,
+} from './court.ts'
 import {
   alternatives,
   loadGame,
@@ -13,8 +24,9 @@ import {
   type Game,
   type Setup,
 } from './game.ts'
-import { canWake, cards, cost, deck, factions, starterPairs, type Pair } from './rules.ts'
+import { canWake, cards, cost, deck, factions, starterPairs, type Pair, type Starters } from './rules.ts'
 import { record, restore } from './session.ts'
+import { candidate, matchFrom, prepare, selectKitchen, selectTechnique } from './preparation.ts'
 
 test('legal prepared hands keep the same seven-card economy and unique draws in both seats', () => {
   for (const a of factions)
@@ -169,11 +181,266 @@ test('a duel, a tournament and practice use independent save slots and preferenc
     record(s, game, (key, value) => storage.set(key, value))
     assert.deepEqual(load(), s)
   }
-  assert.deepEqual(s.slots, { duel, cup, practice: lesson })
+  assert.deepEqual(s.slots, { duel, cup, kitchens: null, practice: lesson })
   assert.equal(s.completed.size, 1)
   assert.equal(s.intensity.jester, 1.5)
   assert.equal(s.intensity.glutton, undefined)
+  const kitchens = startMatch(
+    setup('glutton', ['Spicers', 'Jesters'], { seed: 10, wins: [], royalKitchens: [] }),
+  )
+  record(s, kitchens, (key, value) => storage.set(key, value))
+  assert.deepEqual(load().slots, { duel, cup, practice: lesson, kitchens })
+  assert.equal(load().active, 'kitchens')
+  assert.equal(load().lastCup, 'kitchens')
   record(s, null, (key, value) => storage.set(key, value))
   assert.equal(load().active, 'hall')
   assert.deepEqual(load(), s)
+})
+
+test('every one of 53 winning pairs leaves at least three openings in each of six kitchens', () => {
+  const kitchens = factions.flatMap((a, i) => factions.slice(i + 1).map((b): Pair => [a, b]))
+  const unique = new Map(kitchens.flatMap(starterPairs).map((p) => [p.join(), p]))
+  assert.equal(unique.size, 53)
+  const counts: number[] = []
+  for (const rest of unique.values()) {
+    for (const pair of kitchens) {
+      const classic = starterPairs(pair)
+      const options = openingsFor(pair, rest)
+      counts.push(options.length)
+      assert.deepEqual(openingsFor(pair), classic)
+      assert.deepEqual(
+        options,
+        classic.filter(([knife, table]) => !rest.includes(knife) && !rest.includes(table)),
+      )
+      assert.ok(options.some((p) => p.join() === preparation(pair, undefined, rest).join()))
+      const tour: Tour = { seed: 1, wins: [[5, 3]], royalKitchens: [rest] }
+      const base = setup('miser', pair, tour)
+      const draft = prepare(restore(() => null), 'miser', tour)
+      draft.pair = [...pair]
+      draft.starters = preparation(pair, undefined, rest)
+      // The picker calls disabled options "resting". Check that every other
+      // card really has a legal partner in each of its supported roles.
+      for (const role of [0, 1] as const) {
+        for (const id of new Set(classic.map((p) => p[role]))) {
+          const picked = candidate(draft, role, id)
+          assert.equal(!picked, rest.includes(id))
+          if (picked) {
+            assert.equal(picked[role], id)
+            assert.ok(options.some((p) => p.join() === picked.join()))
+          }
+        }
+      }
+      for (const starters of classic) {
+        if (starters.some((id) => rest.includes(id))) {
+          assert.throws(() => startMatch({ ...base, starters }), /Invalid tournament/)
+        } else {
+          const { s } = startMatch({ ...base, starters })
+          assert.deepEqual(s.diners[0].hand, starters)
+          assert.deepEqual(s.diners[1].hand, preparation(court.miser.pair, 'miser'))
+        }
+      }
+    }
+  }
+  assert.equal(counts.length, 318)
+  assert.equal(Math.min(...counts), 3)
+  assert.equal(counts.filter((n) => n === 3).length, 6)
+})
+
+test('only the last winning preparation rests, even if unused, and a resting Fork can be drawn and played', () => {
+  const first: Tour = { seed: 10, wins: [], royalKitchens: [] }
+  const tricks: Starters = ['hush', 'long-fork']
+  const staples: Starters = ['thin-slice', 'hot-sauce']
+  const jesters: Pair = ['Butchers', 'Jesters']
+  const glutton = finish(startMatch({ ...setup('glutton', jesters, first), starters: tricks }))
+  assert.equal(resting(first), undefined)
+  assert.ok(glutton.s.diners[0].hand.includes('hush'))
+  const second = afterBout(glutton)
+  assert.deepEqual(resting(second), tricks)
+  const invitation = setup('gullet', ['Butchers', 'Spicers'], second)
+  assert.deepEqual(invitation.starters, staples)
+  const gullet = finish(startMatch(invitation))
+  assert.equal(gullet.log[3]!.served.played[0]?.id, 'long-fork')
+  assert.equal(cost(gullet.log[3]!.original.diners[0], 'long-fork'), 1)
+  assert.deepEqual(loadGame(storeGame(gullet, true)).game, gullet)
+  const third = afterBout(gullet)
+  assert.deepEqual(second.royalKitchens, [tricks])
+  assert.deepEqual(third.royalKitchens, [tricks, staples])
+  assert.deepEqual(resting(third), staples)
+  const final = finish(startMatch({ ...setup('chamberlain', jesters, third), starters: tricks }))
+  assert.ok(champion(final))
+  assert.deepEqual(loadGame(storeGame(final, false)).game, final)
+  assert.throws(() => afterBout(final))
+  assert.deepEqual(third.wins, [
+    [22, 18],
+    [54, 51],
+  ])
+})
+
+test('a draw and a loss survive reload and retry without replacing the incoming restriction', () => {
+  for (const seed of [10, 22]) {
+    const first = { seed, wins: [], royalKitchens: [] }
+    const open: Starters = ['hush', 'long-fork']
+    const won = finish(startMatch({ ...setup('glutton', ['Butchers', 'Jesters'], first), starters: open }))
+    const next = afterBout(won)
+    const loss = seed === 10
+    const pair: Pair = loss ? ['Butchers', 'Cooks'] : ['Butchers', 'Spicers']
+    const starters: Starters = loss ? ['thin-slice', 'extra-helping'] : ['saffron', 'hot-sauce']
+    const start = startMatch({ ...setup('gullet', pair, next), starters })
+    const played = loss
+      ? move(move(move(start, { type: 'serve', take: null }), { type: 'eat' }), { type: 'next' })
+      : finish(start)
+    assert.equal(played.step, 'end')
+    assert.deepEqual(
+      played.s.diners.map((d) => d.glory),
+      loss ? [8, 10] : [75, 75],
+    )
+    const storage = new Map<string, string>()
+    record(
+      restore(() => null),
+      played,
+      (key, raw) => storage.set(key, raw),
+    )
+    const session = restore((key) => storage.get(key) ?? null)
+    const game = session.slots.kitchens!
+    assert.deepEqual(game, played)
+    assert.throws(() => afterBout(game))
+    const draft = prepare(session, 'gullet', game.setup.tour)
+    assert.deepEqual(matchFrom(draft, 999), start.setup)
+    selectKitchen(draft, 'pair', 'Jesters')
+    for (const role of [0, 1] as const) {
+      assert.equal(candidate(draft, role, open[role]), undefined)
+      selectTechnique(draft, role, open[role])
+    }
+    const retry = startMatch(matchFrom(draft, 999))
+    assert.deepEqual(retry.setup.tour, next)
+    assert.deepEqual(resting(retry.setup.tour), open)
+    assert.deepEqual(retry.s.cuts, start.s.cuts)
+    assert.deepEqual(retry.s.diners[1], start.s.diners[1])
+    assert.notDeepEqual(retry.s.diners[0].pair, pair)
+    assert.ok(retry.s.diners[0].hand.every((id) => !open.includes(id)))
+  }
+})
+
+test('a rest has no effect on the rival, provisions, or any subsequent course', () => {
+  const original: Tour = { seed: 2, wins: [[12, 10]], royalKitchens: [['skim', 'extra-helping']] }
+  const first = setup('gullet', ['Butchers', 'Spicers'], original)
+  const retry = { ...first, starters: ['whole-roast', 'saffron'] as Starters }
+  const next = startMatch(retry)
+  assert.deepEqual(next.s.diners[1].hand, preparation(court.gullet.pair, 'gullet'))
+  assert.ok(next.s.diners[1].hand.some((id) => resting(original)!.includes(id)))
+  assert.deepEqual(loadGame(storeGame(next, true)).game, next)
+  assert.throws(() => startMatch({ ...retry, starters: ['whole-roast', 'extra-helping'] }))
+  const classic = { ...retry, tour: { seed: original.seed, wins: original.wins } }
+  assert.deepEqual(finish(startMatch(classic)).log, finish(next).log)
+  assert.doesNotThrow(() => startMatch({ ...classic, starters: ['whole-roast', 'extra-helping'] }))
+  assert.equal(resting(classic.tour), undefined)
+})
+
+test('previewing a kitchen never changes the current preparation or a past victory', () => {
+  const first = { seed: 10, wins: [], royalKitchens: [] }
+  const won = finish(
+    startMatch({ ...setup('glutton', ['Butchers', 'Jesters'], first), starters: ['hush', 'long-fork'] }),
+  )
+  const session = restore(() => null)
+  record(session, won, () => {})
+  const tour = afterBout(won)
+  const draft = prepare(session, 'gullet', tour)
+  assert.deepEqual(draft.starters, ['thin-slice', 'extra-helping'])
+  const before = matchFrom(draft, 0)
+  selectKitchen(draft, 'preview', 'Cooks')
+  assert.deepEqual(draft.preview, ['Jesters', 'Cooks'])
+  assert.deepEqual(matchFrom(draft, 0), before)
+  assert.deepEqual(won.setup.starters, ['hush', 'long-fork'])
+  assert.deepEqual(won.setup.pairs[0], ['Butchers', 'Jesters'])
+  selectKitchen(draft, 'pair', 'Butchers')
+  assert.equal(candidate(draft, 0, 'sleight'), undefined)
+  selectKitchen(draft, 'pair', 'Cooks')
+  selectTechnique(draft, 1, 'sleight')
+  const swap = candidate(draft, 0, 'sleight')!
+  assert.equal(swap[0], 'sleight')
+  assert.notEqual(swap[1], 'sleight')
+  selectTechnique(draft, 0, 'sleight')
+  assert.deepEqual(draft.starters, swap)
+  assert.deepEqual(startMatch(matchFrom(draft, 0)).s.diners[0].hand, swap)
+  assert.deepEqual(resting(tour), ['hush', 'long-fork'])
+})
+
+test('a marked card is only a reminder and survives the correct match, not another save', () => {
+  const storage = new Map<string, string>()
+  const load = () => restore((k) => storage.get(k) ?? null)
+  const session = load()
+  const first = { seed: 10, wins: [], royalKitchens: [] }
+  const draft = prepare(session, 'glutton', first)
+  const original = matchFrom(draft, 5)
+  draft.marked = draft.starters[1]
+  assert.deepEqual(matchFrom(draft, 5), original)
+  assert.doesNotThrow(() => startMatch(original))
+  const won = finish(
+    startMatch({ ...setup('glutton', ['Butchers', 'Jesters'], first), starters: ['hush', 'long-fork'] }),
+  )
+  session.marked = 'long-fork'
+  record(session, won, (k, raw) => storage.set(k, raw))
+  const restored = load()
+  const retry = prepare(restored, 'glutton', restored.slots.kitchens!.setup.tour)
+  assert.equal(retry.marked, 'long-fork')
+  assert.equal(retry.reminder, undefined)
+  const next = prepare(restored, 'gullet', afterBout(restored.slots.kitchens!))
+  assert.equal(next.marked, undefined)
+  assert.equal(next.reminder, 'long-fork')
+  assert.equal(candidate(next, 1, 'long-fork'), undefined)
+  assert.equal(prepare(restored, 'glutton', { ...first }).marked, undefined)
+  assert.equal(prepare(restored, 'glutton', { seed: 10, wins: [] }).marked, undefined)
+  const settings = [...storage.keys()].find((k) => k.endsWith(':court'))!
+  for (const nextGuest of [
+    { seed: 8, card: 'long-fork' },
+    { seed: 10, card: '__proto__' },
+    { seed: 10, card: '<img>' },
+  ]) {
+    storage.set(settings, JSON.stringify({ nextGuest }))
+    assert.equal(load().marked, undefined)
+    assert.deepEqual(load().slots.kitchens, won)
+  }
+})
+
+test('malformed histories and a forbidden technique in either role cannot be loaded', () => {
+  const tour: Tour = {
+    seed: 42,
+    wins: [
+      [5, 3],
+      [21, 16],
+    ],
+    royalKitchens: [
+      ['hush', 'long-fork'],
+      ['stockpot', 'saffron'],
+    ],
+  }
+  const current = setup('chamberlain', ['Butchers', 'Spicers'], tour)
+  assert.doesNotThrow(() => startMatch(current))
+  for (const invalid of [
+    null,
+    {},
+    true,
+    [],
+    [['hush', 'long-fork']],
+    ...[
+      null,
+      'marrow',
+      ['<img>', 'marrow'],
+      ['__proto__', 'marrow'],
+      ['sleight', 'sleight'],
+      ['marrow', 'skim'],
+      ['hush', 'extra-helping'],
+      ['skim', 'long-fork'],
+      ['saffron', 'marrow', 'hot-sauce'],
+    ].map((p) => [['hush', 'long-fork'], p]),
+  ]) {
+    const setup = { ...current, tour: { ...tour, royalKitchens: invalid as Starters[] } }
+    assert.throws(() => startMatch(setup), /Invalid tournament/)
+    assert.equal(loadGame(JSON.stringify({ setup, moves: [] })).game.setup.tour, undefined)
+  }
+  for (const starters of [
+    ['saffron', 'extra-helping'],
+    ['thin-slice', 'saffron'],
+  ] as Starters[])
+    assert.throws(() => startMatch({ ...current, starters }), /Invalid tournament/)
 })

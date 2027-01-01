@@ -64,13 +64,49 @@ export const court: Record<Rival, Dossier> = {
   },
 }
 export const titleOf = (id: Rival) => court[id].name
+export const inSentence = (id: Rival) => titleOf(id).replace(/^The /, 'the ')
 export const shortName = (id: Rival) => titleOf(id).replace(/^The /, '')
 export const rivalOf = (g: Game) => g.setup.rival ?? 'gullet'
 export const foe = (g: Game) => titleOf(rivalOf(g))
 export const person = (g: Game, seat: Seat) => (seat === 0 ? 'You' : foe(g))
 
 export const strengths = [0.5, 1, 1.5] as const
-export type Tour = { seed: number; wins: [number, number][] }
+// A reproducible invitation from the paired study. It uses an ordinary deal.
+export const wager = {
+  seed: 622534,
+  pair: ['Butchers', 'Spicers'] as Pair,
+  starters: ['thin-slice', 'hot-sauce'] as Starters,
+}
+export type Tour = {
+  seed: number
+  wins: [number, number][]
+  // Absent in classic cups, including existing saves. One entry per earlier
+  // victory in Royal Kitchens. Only the last entry limits preparation.
+  royalKitchens?: Starters[]
+}
+export const resting = (tour?: Tour) => tour?.royalKitchens?.at(-1)
+export const openingsFor = (pair: Pair, rest?: Starters) =>
+  starterPairs(pair).filter((p) => !rest || !p.some((id) => rest.includes(id)))
+
+function validHistory(tour: Tour) {
+  const history = tour.royalKitchens
+  if (history === undefined) return true
+  if (!Array.isArray(history) || history.length !== tour.wins.length) return false
+  for (const [i, pair] of history.entries()) {
+    if (!Array.isArray(pair) || pair.length !== 2) return false
+    const [a, b] = pair
+    if (
+      typeof a !== 'string' ||
+      typeof b !== 'string' ||
+      !Object.hasOwn(cards, a) ||
+      !Object.hasOwn(cards, b)
+    )
+      return false
+    const options = openingsFor([cards[a]!.faction, cards[b]!.faction], history[i - 1])
+    if (!options.some((p) => p[0] === a && p[1] === b)) return false
+  }
+  return true
+}
 export const stages = (seed: number): Rival[] => [
   'glutton',
   (['gourmand', 'miser', 'gullet', 'jester'] as const)[seed % 4]!,
@@ -81,7 +117,9 @@ export const champion = (g: Game) => g.setup.tour?.wins.length === 2 && victory(
 export function afterBout(g: Game): Tour {
   const tour = g.setup.tour
   if (!tour || !victory(g) || champion(g)) throw new Error('No further opponent')
-  return { seed: tour.seed, wins: [...tour.wins, [g.s.diners[0].glory, g.s.diners[1].glory]] }
+  const next: Tour = { seed: tour.seed, wins: [...tour.wins, [g.s.diners[0].glory, g.s.diners[1].glory]] }
+  if (tour.royalKitchens) next.royalKitchens = [...tour.royalKitchens, [...g.setup.starters!]]
+  return next
 }
 export const boutSeed = ({ seed, wins }: Tour) => (seed + Math.imul(wins.length, 0x9e3779b1)) >>> 0
 export function checkSetup(s: Setup) {
@@ -107,6 +145,8 @@ export function checkSetup(s: Setup) {
           w.every((n) => Number.isSafeInteger(n) && n >= 0) &&
           w[0] > w[1],
       ) ||
+      !validHistory(t) ||
+      s.starters.some((id) => resting(t)?.includes(id)) ||
       stages(t.seed)[t.wins.length] !== s.rival ||
       s.seed !== boutSeed(t) ||
       s.habit !== 1 ||
@@ -115,7 +155,7 @@ export function checkSetup(s: Setup) {
       throw new Error('Invalid tournament')
   }
 }
-export function preparation(pair: Pair, rival?: Rival): Starters {
+export function preparation(pair: Pair, rival?: Rival, rest?: Starters): Starters {
   const preferred = rival
     ? court[rival].favorites
     : ['thin-slice', 'hot-sauce', 'skim', 'long-fork', 'saffron', 'extra-helping']
@@ -127,5 +167,5 @@ export function preparation(pair: Pair, rival?: Rival): Starters {
         (cards[id]!.role === 'either' ? 0 : 1),
       0,
     )
-  return starterPairs(pair).reduce((a, b) => (grade(a) >= grade(b) ? a : b))
+  return openingsFor(pair, rest).reduce((a, b) => (grade(a) >= grade(b) ? a : b))
 }
