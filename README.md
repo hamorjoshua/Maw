@@ -2,7 +2,7 @@
 
 You divide five cuts of food between two ogres. Your rival chooses first. Read the guest across the table, leave him something he can’t resist, and win in six courses or wake the sleeping king while you lead.
 
-[Royal Kitchens study](trials/KITCHENS.md) · [Paired tournament results](trials/kitchens-results.md) · [Play the Long Fork wager](trials/WAGER.md) · [Illustrations](art/README.md)
+[Royal Kitchens study](trials/KITCHENS.md) · [Paired tournament results](trials/kitchens-results.md) · [Gullet follow-up](trials/gullet-results.md) · [Play the Long Fork wager](trials/WAGER.md) · [Illustrations](art/README.md)
 
 [Royal household and Long Fork study](trials/COURT.md) · [Household results](trials/household-results.md) · [Original strategy study](trials/README.md) · [Original results](trials/results.md) · [Design draft](DESIGN.md) · [Research questions](RESEARCH.md)
 
@@ -75,6 +75,7 @@ Use Node 22.18 or newer. Run `npm ci` once.
 | `npm run --silent court` | Reproduce all seven household, learning and Long Fork panels |
 | `npm run --silent kitchens -- quick` | Smoke-test both tournament rules on 32 held-out routes |
 | `npm run --silent kitchens > trials/kitchens-results.md` | Recreate the 8,192-seed comparison and sensitivity checks |
+| `node trials/gullet.ts > trials/gullet-results.md` | Retest six fixed plans on 8,192 new routes through Gullet |
 | `npm run art` | Repack the [Royal Kitchens artwork](art/README.md) with ImageMagick 7, optional |
 | `node trials/sensitivity.ts` | Repeat the opening stock and card omission checks |
 

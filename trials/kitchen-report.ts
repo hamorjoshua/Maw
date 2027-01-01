@@ -4,7 +4,7 @@ import { arms, classic, current, ahead, fork, middle, type Panel, type Run } fro
 import { name } from './matches.ts'
 
 const pct = (x: number, n: number) => (n ? ((100 * x) / n).toFixed(1) + '%' : '—')
-const fraction = (x: number, n: number) => (!n ? '—' : x + '/' + n + ' (' + pct(x, n) + ')')
+export const fraction = (x: number, n: number) => (!n ? '—' : x + '/' + n + ' (' + pct(x, n) + ')')
 const sum = (a: number[]) => a.reduce((s, x) => s + x, 0)
 const mean = (a: number[]) => sum(a) / a.length
 const won = (run: Run) => run.won.length === 3
@@ -21,7 +21,7 @@ const count = <T>(a: T[], f: (v: T) => boolean) => a.filter(f).length
 
 // Each element is a paired change on one evaluation seed. These intervals
 // condition on the fitted rankings. They do not cover refitting uncertainty.
-function points(diffs: number[]) {
+export function points(diffs: number[]) {
   if (diffs.length < 2) return '—'
   const delta = mean(diffs)
   const variance = sum(diffs.map((x) => (x - delta) ** 2)) / (diffs.length - 1)
