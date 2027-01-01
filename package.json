@@ -14,6 +14,7 @@
     "preview": "vite preview --host",
     "frame": "node src/frame/tools.ts",
     "court": "node trials/court.ts",
+    "art": "node tools/pack-art.mjs",
     "trials": "node trials/run.ts",
     "standalone": "node tools/standalone.mjs"
   },

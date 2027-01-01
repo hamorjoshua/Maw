@@ -24,10 +24,25 @@ import {
   type Game,
   type Round,
 } from './game.ts'
-import { accessible, emblem, food, glyph, ingredients, item, label, ui, value, type Icon } from './art.ts'
+import {
+  accessible,
+  emblem,
+  food,
+  glyph,
+  ingredients,
+  item,
+  label,
+  openingLog,
+  portrait,
+  technique,
+  token,
+  ui,
+  value,
+  type Icon,
+} from './art.ts'
 
-import { champion, court, foe, person, rivalOf, shortName, victory } from './court.ts'
-import { dossier, portrait, route } from './lobby.ts'
+import { court, foe, person, rivalOf, shortName, resting } from './court.ts'
+import { dossier } from './lobby.ts'
 import { rivals } from './ai.ts'
 import { appraisal } from './tells.ts'
 import { lessons, basics } from './lessons.ts'
@@ -65,6 +80,7 @@ function help() {
     <h3>Reading the table</h3>
     <p>The numbers under each dish show bites eaten, spoilage, glory and new bones before drinks. Your bowl count includes bone pairs. Tap an ogre’s score to inspect their stock and spent cards. Tap <b>Up next</b> for the next course’s heaviest cut.</p>
     ${entry('cards', '<b>Techniques</b> are optional, one per ogre per course. The carver acts first. The chooser may then change the offer before picking. Each ogre starts with two cards and draws one each new course. Played cards are spent.')}
+    ${tourneyGuide()}
     <h3>Reading your rival</h3>
     <p>Move a cut and watch his face. A glance at the stock, a lick of the lips or a pause can give him away. He judges the platters before playing his card, so his final pick can surprise you. A scowl can simply mean you’ve kept him waiting.</p>
     ${tip('Tap his score to learn his weakness. In single matches, set a subtle, signature or bold habit. A stronger habit makes him more likely to give up points for a favorite.')}
@@ -80,18 +96,31 @@ function guide() {
     ${row('opening', 'Play this deal from the start')}${row('help', 'Back to rules')}`
 }
 
+function tourneyGuide() {
+  return `<h3>Royal tournaments</h3>
+    <p>Win three banquets for the crown. Tap a portrait to study a guest. Change both kitchens and both opening cards between matches. A draw or loss lets you retry the same deal.</p>
+    <p><b>Classic</b> lets you prepare the same pair every time.</p>
+    <div class="entry">${token('resting')}<p><b>Royal Kitchens</b> rests your two opening cards after a win, even if you never played them. You can still draw them and pay the usual fee. The rule applies only to you.</p></div>
+    <div class="entry">${token('recovered')}<p>On your next win that pair returns and the new pair rests. A draw, loss or retry changes nothing. To guarantee Long Fork against the Chamberlain, leave it out of your second opening and bring Jesters to the final.</p></div>
+    <p>While preparing, tap the next guest below your cards. Try different kitchens to see which cards will rest or return. Tap a technique to mark it for that guest. The star is a reminder. You decide what to prepare after you win.</p>
+    ${row('wager', 'Try the Long Fork wager')}`
+}
 function catalog() {
-  return `<p>Pick a rival in the royal hall, then choose two kitchens and two opening techniques. The rival prepares under the same rules. Your specialties are free. Other kitchens charge one loose bone per play, in addition to any ingredient the technique needs.</p>
+  return `<p>Pick a rival in the royal hall, then choose two kitchens and two opening techniques. Your specialties are free. Other kitchens charge one loose bone per play, in addition to any ingredient the technique needs.</p>
     ${factions
       .map(
         (f) =>
           `<h3>${item(emblem[f])}${f}</h3>` +
-          Object.values(cards)
-            .filter((c) => c.faction === f)
-            .map((c) => `<p><b>${c.name}</b> · ${roles[c.role]}<br>${c.text}</p>`)
+          Object.entries(cards)
+            .filter(([, c]) => c.faction === f)
+            .map(
+              ([id, c]) =>
+                `<div class="illustrated entry">${technique(id)}<p><b>${c.name}</b> · ${roles[c.role]}<br>${c.text}</p></div>`,
+            )
             .join(''),
       )
       .join('')}
+    ${tourneyGuide()}
     ${row('help', 'How to play')}`
 }
 
@@ -134,8 +163,9 @@ function hand(g: Game) {
     const active = used?.id === id
     return ui(
       'card:' + id,
-      `${item(emblem[c.faction])}<span><b>${c.name}</b>
-      <small>${c.faction} · ${roles[c.role]} · ${price ? '1 bone' : 'Free'}</small>${c.text}
+      `${technique(id)}<span><b>${c.name}</b>
+      <small>${c.faction} · ${roles[c.role]} · ${price ? '1 bone' : 'No fee'}</small>${c.text}
+      ${resting(g.setup.tour)?.includes(id) ? '<small class="drawn">Drawn while resting</small>' : ''}
       ${playable ? (active ? '<strong>Selected</strong>' : '') : '<strong>' + why + '</strong>'}</span>`,
       'card',
       playable ? '' : 'disabled',
@@ -146,7 +176,7 @@ function hand(g: Game) {
     d.pair.join(' & ') +
     ' · ' +
     d.bones +
-    ' loose bones</p>' +
+    (d.bones === 1 ? ' loose bone</p>' : ' loose bones</p>') +
     (hush
       ? tip(foe(g) + ' played Hush. You cannot use a technique this course.')
       : '<p>Play one card or save them all. You can change your mind until you ' +
@@ -243,9 +273,9 @@ function recap(r: Round, canReview: boolean, g: Game) {
     const a = served.played[i]
     return `<div class="recap"><b>${person(g, i)} · Platter ${label(side)}</b>
       <p>${cuts.map((c) => c.name).join(', ')}</p>
-      <p>${m.eat} eaten · ${m.spoil} spoiled · ${value('glory', '+' + m.gain)} ${value('bone', '+' + m.bones)}</p>
+      <p class="course-tally">${m.spoil ? token('scraps') : ''}${m.eat} eaten · ${m.spoil} spoiled · ${value('glory', '+' + m.gain)} ${value('bone', '+' + m.bones)}</p>
       <p>Broth for appetite ${orders[i].appetite} · for glory ${orders[i].glory}</p>
-      ${a ? '<p>' + describe(served, a) + '</p>' : ''}</div>`
+      ${a ? '<div class="illustrated entry">' + technique(a.id) + '<p>' + describe(served, a) + '</p></div>' : ''}</div>`
   })
   return `<details ${canReview ? '' : 'open'}><summary>Course ${served.course} · ${person(g, served.carver)} carved · ${result.diners[0].glory}–${result.diners[1].glory}</summary>
     ${details.join('')}${tip(foe(g) + ' · “' + r.reason + '”')}
@@ -356,7 +386,7 @@ function inspectReply(g: Game, index: number, pair: number, guest: Guest) {
       <div class="reaction" data-pose="${pose}">${portrait(who)}
         <div><b>${neutral ? 'Habit off' : name} · Takes ${label(side)}</b>
           <p>${bites.eat} eaten · ${bites.spoil} spoiled</p></div></div>
-      <p>${move} · ${drink}</p>
+      <div class="reply-card">${action ? technique(action.id) : ''}<p>${move} · ${drink}</p></div>
       <p>You ${value('glory', you.glory)} ${value('broth', stock(you))}
         <span>${name} ${value('glory', him.glory)} ${value('broth', stock(him))}</span></p>
       ${closure ? '<p>' + closure + '</p>' : ''}
@@ -436,7 +466,7 @@ export function sheet(
           confirm('close', home ? 'Return to hall' : 'Return to table'),
           home ? '' : row('hall', 'Royal hall · Choose a rival'),
           home
-            ? row('tournament', session.slots.cup ? 'Your tournament' : 'Royal tournament')
+            ? row('tournament', 'Royal tournaments')
             : g.setup.tour
               ? row('bracket', 'Tournament progress')
               : '',
@@ -452,35 +482,8 @@ export function sheet(
           '<p class="sub">' +
             (volatile
               ? 'Saving unavailable. Keep this tab open.'
-              : 'Your single match, tournament and lessons save separately on this device.') +
+              : 'Single feasts, Classic, Royal Kitchens and lessons save separately on this device.') +
             '</p>',
-        ].join(''),
-      ]
-    }
-    case 'bracket': {
-      const tour = g.setup.tour!
-      const won = champion(g)
-      const scores = won
-        ? [...tour.wins, [s.diners[0].glory, s.diners[1].glory] as [number, number]]
-        : tour.wins
-      return [
-        won ? 'Royal champion' : 'Tournament',
-        [
-          won ? '<div class="trophy">' + item('glory') + '<h3>Three victories</h3></div>' : '',
-          route({ ...tour, wins: scores }),
-          '<p>' +
-            (won
-              ? 'The royal household yields. Your scores appear first.'
-              : victory(g)
-                ? 'You beat ' + foe(g) + '. Choose your kitchens and opening cards for the next match.'
-                : 'Beat each rival to advance. After a draw or loss, you can change your kitchens and retry that deal.') +
-            '</p>',
-          won
-            ? confirm('hall', 'Return to royal hall')
-            : g.step === 'end'
-              ? confirm('tournament', victory(g) ? 'Next opponent' : 'Retry match')
-              : confirm('close', 'Back to the table'),
-          row('new-cup', 'Start a new tournament'),
         ].join(''),
       ]
     }
@@ -508,6 +511,7 @@ export function sheet(
       return [
         'Feast log',
         '<p>Your glory is shown first. Scores follow each meal.</p>' +
+          (g.setup.starters ? openingLog(g.setup.starters, s.over ? s.diners[0].spent : undefined) : '') +
           (g.log.length
             ? g.log
                 .slice()

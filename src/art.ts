@@ -1,4 +1,28 @@
-import { pantry, type Cut, type Faction, type Seat } from './rules.ts'
+import { cards, pantry, type Cut, type Faction, type Seat, type Starters } from './rules.ts'
+import { rivals, type Rival } from './ai.ts'
+import { paintings, tokens } from './atlas.ts'
+
+export function portrait(rival: Rival) {
+  const i = rivals.indexOf(rival)
+  return `<span class="portrait face-${rival}" aria-hidden="true" style="--still:${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%"><span class="frame"></span></span>`
+}
+
+// Each painting has its text equivalent alongside it.
+const cell = (kind: string, i: number, width: number) =>
+  `<span class="${kind}" aria-hidden="true" style="background-position:${(100 * (i % width)) / (width - 1)}% ${50 * Math.floor(i / width)}%"></span>`
+export const technique = (id: string) => cell('technique', paintings.indexOf(id), 4)
+export const token = (name: (typeof tokens)[number]) => cell('token ' + name, tokens.indexOf(name), 3)
+
+export function openingLog(pair: Starters, spent?: string[]) {
+  const cardsShown = pair.map((id, i) => {
+    const status = spent ? (spent.includes(id) ? 'Played' : 'Unused') : ''
+    const role = i ? 'Chooser' : 'Carver'
+    return (
+      '<div>' + technique(id) + '<span>' + role + '<b>' + cards[id]!.name + '</b>' + status + '</span></div>'
+    )
+  })
+  return '<div class="opening-log">' + cardsShown.join('') + '</div>'
+}
 
 const art = import.meta.glob(['./art/cut-*.webp', './art/item-*.webp'], {
   eager: true,
@@ -25,8 +49,10 @@ export const emblem: Record<Faction, Icon> = {
 export const item = (icon: Icon) =>
   `<img class="item ${icon}" draggable="false" src="${art['./art/item-' + icons.indexOf(icon) + '.webp']}" alt="${icon}">`
 export const value = (icon: Icon, n: number | string) => `<span class="value">${item(icon)}${n}</span>`
+const cutUrl = (cut: Cut) => art['./art/cut-' + pantry.findIndex((c) => c.name === cut.name) + '.webp']
 export const food = (cut: Cut) =>
-  `<img class="food" draggable="false" alt="${cut.name}" src="${art['./art/cut-' + pantry.findIndex((c) => c.name === cut.name) + '.webp']}">`
+  `<img class="food" draggable="false" alt="${cut.name}" src="${cutUrl(cut)}">`
+export const duplicate = (cut: Cut) => `<img class="duplicate" draggable="false" alt="" src="${cutUrl(cut)}">`
 export const ingredients = (cut: Cut) =>
   (cut.meat || (!cut.bones && !cut.spice) ? value('meat', cut.meat) : '') +
   (cut.bones ? value('bone', cut.bones) : '') +

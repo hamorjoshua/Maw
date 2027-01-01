@@ -1,10 +1,24 @@
 import { actions, canWake, cards, meal, plate, splits, stock, type Drink, type Seat } from './rules.ts'
 import { feedback, finalToast, other, type Game } from './game.ts'
-import { accessible, food, glyph, ingredients, item, label, ornate, ui, value } from './art.ts'
+import {
+  accessible,
+  duplicate,
+  food,
+  glyph,
+  ingredients,
+  item,
+  label,
+  ornate,
+  portrait,
+  technique,
+  token,
+  ui,
+  value,
+} from './art.ts'
 
 import { champion, foe, person, rivalOf, shortName, victory } from './court.ts'
 import { lessons, basics, challenges } from './lessons.ts'
-import { portrait } from './lobby.ts'
+import { namesOf } from './banquet.ts'
 
 export type Focus = { selected: number | null; target: string | null; pick: Seat | null }
 export const idle = (): Focus => ({ selected: null, target: null, pick: null })
@@ -47,7 +61,7 @@ function score(g: Game, seat: Seat) {
     <span class="name">${name} <small>${role}</small> ${value('glory', d.glory)}</span>
     <span class="stores">${value('appetite', 4)}${value('bone', d.bones)}${value('broth', stock(d))}</span>
     `,
-    'score seat' + seat + (seat && name.length > 6 ? ' lengthy' : ''),
+    'score seat' + seat + (seat && name.length > 6 ? ' lengthy' : '') + (stock(d) === 0 ? ' empty' : ''),
     accessible(
       name +
         ' · ' +
@@ -162,8 +176,24 @@ function cuts(g: Game, f: Focus, side: Seat) {
         options.some((p) => (f.selected === null ? p[0] === i : p[0] === f.selected && p[1] === i))
       const disabled = f.target && !target && !picked
       const active = step === 'offer' && (s.carver === 0 || f.target)
-      const body = food(c) + '<span class="ingredients">' + ingredients(c) + '</span>'
-      const cls = 'cut' + (picked ? ' selected' : target ? ' target' : disabled ? ' dim' : '')
+      // Keep the original cut and one numeric ledger, even when two actions
+      // affect it. Targets follow the cut index through a Long Fork exchange.
+      const onCut = (id: string, n = 0) => s.played.some((a) => a?.id === id && a.targets[n] === i)
+      const double = onCut('whole-roast')
+      const spice = c.spice > 0 && ['saffron', 'hot-sauce', 'pepper-mill'].some((id) => onCut(id))
+      const body =
+        food(c) +
+        (double ? duplicate(c) : '') +
+        (onCut('thin-slice', 1) ? token('slice') : '') +
+        (spice ? token('seasoning') : '') +
+        '<span class="ingredients">' +
+        ingredients(c) +
+        '</span>'
+      const cls =
+        'cut' +
+        (picked ? ' selected' : target ? ' target' : disabled ? ' dim' : '') +
+        (double ? ' doubled' : '') +
+        (onCut('thin-slice') ? ' sliced' : '')
       const info = c.name + ' · ' + c.meat + ' meat · ' + c.bones + ' bones · ' + c.spice + ' spice'
       const attr = `data-cut="${i}" ${accessible(info)}`
       return active
@@ -208,7 +238,7 @@ function controls(g: Game, f: Focus) {
     const available = actions(g.base, 0).length > 0
     left = ui(
       'hand',
-      item('cards') +
+      (tech ? technique(tech.id) : item('cards')) +
         '<span>' +
         (tech ? cards[tech.id]!.name : 'Techniques') +
         '<small>' +
@@ -360,9 +390,20 @@ function ending(g: Game) {
     return `<div><h3>${i ? shortName(rivalOf(g)) : 'You'}</h3>${value('glory', g.s.diners[i].glory)}
       <p>Course ${count} +${gain}${toast ? '<br>Final toast +' + finalToast(g, i) : ''}</p></div>`
   })
-  return `<div class="outcome">${detail[0]}${item('glory')}${detail[1]}</div>
+  const trophy = !g.setup.tour
+    ? item('glory')
+    : champion(g)
+      ? token('victory')
+      : victory(g) || g.s.diners[0].glory === g.s.diners[1].glory
+        ? token('complete')
+        : token('defeat')
+  const advice =
+    victory(g) && !champion(g) && g.setup.tour?.royalKitchens
+      ? namesOf(g.setup.starters!) + ' rest for the next match. You can still draw them.'
+      : 'Change your kitchens and techniques before the next match.'
+  return `<div class="outcome">${detail[0]}${trophy}${detail[1]}</div>
     <p class="ending">${toast ? 'Each remaining broth earned 3 glory.' : 'Unspent broth earned no glory.'}
-    <br>${g.setup.tour ? (champion(g) ? 'You defeated all three members of the royal household.' : victory(g) ? 'Change your kitchens and techniques before the next match.' : 'Revise your kitchens and try this deal again. Win to advance.') : 'Review your splits to see what ' + foe(g) + ' would have picked.'}</p>`
+    <br>${g.setup.tour ? (champion(g) ? 'You defeated all three members of the royal household.' : victory(g) ? advice : 'Revise your kitchens and try this deal again. Win to advance.') : 'Review your splits to see what ' + foe(g) + ' would have picked.'}</p>`
 }
 
 export function board(g: Game, f: Focus) {

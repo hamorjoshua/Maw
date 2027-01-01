@@ -1,24 +1,18 @@
 import { start } from './frame/start.ts'
 import './style.css'
 import './court.css'
+import './kitchens.css'
 import { board, idle, masthead, targets } from './board.ts'
 import { move, startLesson, startMatch, type Game, type Move } from './game.ts'
 import { glyph, ui } from './art.ts'
 import { sheet } from './sheets.ts'
-import {
-  classroom,
-  configure,
-  matchFrom,
-  prepare,
-  royalHall,
-  selectKitchen,
-  selectTechnique,
-  type Draft,
-} from './lobby.ts'
-import { afterBout, champion, stages, victory, type Tour } from './court.ts'
+import { chooseOpening, classroom, configure, royalHall, scout } from './lobby.ts'
+import { matchFrom, prepare, selectKitchen, selectTechnique, type Draft } from './preparation.ts'
+import { banquet, invite, type Invitation } from './banquet.ts'
+import { stages, victory, wager } from './court.ts'
 import type { Rival } from './ai.ts'
 import { performanceAtTable } from './reactions.ts'
-import { restore, record } from './session.ts'
+import { restore, record, tournamentSlot, type CupSlot } from './session.ts'
 import { actions, cards, stock, type Action, type Faction, type Seat } from './rules.ts'
 import { effect } from './sound.ts'
 
@@ -41,6 +35,10 @@ let home = session.active === 'hall'
 let game = (session.active === 'hall' ? null : session.slots[session.active]) ?? startMatch()
 let focus = idle()
 let draft: Draft
+let invitation: Invitation
+let newSeed: number
+let setupScroll = 0
+let setupSource = ''
 let drink = game.drink
 let pending = 0
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -130,16 +128,28 @@ function commit(m: Move) {
   }
 }
 
+function pageContent(page: string): [string, string] {
+  if (page === 'bracket') return banquet(invitation, session)
+  if (page === 'scout') return scout(draft, invitation)
+  if (page === 'setup') return configure(draft, session)
+  if (page.startsWith('opening:')) return chooseOpening(draft, Number(page.slice(8)) as Seat)
+  if (page === 'lessons' || page === 'challenges') return classroom(session, page === 'challenges')
+  return sheet(page, game, drink, volatile, session)
+}
+
+function withinSetup(page?: string) {
+  return page === 'scout' || page?.startsWith('opening:')
+}
+
 function openSheet(page: string, keep = false) {
   if (page === 'broth' && !keep) drink = { ...game.drink }
   const scroll = keep ? dialog.scrollTop : 0
   const active = (document.activeElement as HTMLElement | null)?.dataset
-  const [title, body] =
-    page === 'setup'
-      ? configure(draft, session)
-      : page === 'lessons' || page === 'challenges'
-        ? classroom(session, page === 'challenges')
-        : sheet(page, game, drink, volatile, session)
+  const [title, body] = pageContent(page)
+  if (!keep && withinSetup(page)) {
+    setupScroll = dialog.scrollTop
+    setupSource = active?.op ?? ''
+  }
   dialog.dataset.page = page
   dialog.innerHTML =
     '<div class="sheet-title"><h2 id="heading">' +
@@ -149,10 +159,14 @@ function openSheet(page: string, keep = false) {
     '</div><div class="content">' +
     body +
     '</div>'
+  if (!keep && page === 'bracket' && invitation.saved && victory(invitation.saved)) {
+    dialog.querySelector('.festival')?.classList.add('arrival')
+    cue('knock')
+  }
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = scroll
   if (keep && active) {
-    const source = active.role ? '[data-role="' + active.role + '"]' : '[data-op="' + active.op + '"]'
+    const source = '[data-op="' + active.op + '"]'
     dialog.querySelector<HTMLElement>(source)?.focus({ preventScroll: true })
   } else dialog.querySelector<HTMLElement>('[data-op="close"]')?.focus({ preventScroll: true })
 }
@@ -210,30 +224,81 @@ function visit(next: Game | null) {
   draw()
   main.scrollTop = 0
 }
-function planCup(tour: Tour) {
-  const rival = stages(tour.seed)[tour.wins.length]!
-  draft = prepare(session, rival, tour)
+function showCup(slot: CupSlot, fresh = false) {
+  invitation = invite(session, slot, newSeed, fresh)
+  openSheet('bracket')
+}
+function returnToSetup() {
   openSheet('setup')
+  dialog.scrollTop = setupScroll
+  dialog.querySelector<HTMLElement>('[data-op="' + setupSource + '"]')?.focus({ preventScroll: true })
 }
-function tournament(fresh = false) {
-  const cup = session.slots.cup
-  if (fresh || !cup) return planCup({ seed: randomSeed(), wins: [] })
-  if (champion(cup)) {
-    visit(cup)
-    return openSheet('bracket')
+dialog.addEventListener('cancel', (e) => {
+  if (withinSetup(dialog.dataset.page)) {
+    e.preventDefault()
+    returnToSetup()
   }
-  if (cup.step !== 'end') return visit(cup)
-  return planCup(victory(cup) ? afterBout(cup) : cup.setup.tour!)
-}
-dialog.addEventListener('change', (event) => {
-  const select = event.target
-  if (!(select instanceof HTMLSelectElement)) return
-  selectTechnique(draft, Number(select.dataset.role) as Seat, select.value)
-  openSheet('setup', true)
 })
 function dispatch(op: string) {
   if (reactions.paused) return
-  const [kind, arg] = op.split(':')
+  const [kind, arg, id] = op.split(':')
+  if (kind === 'variant') {
+    if (arg !== tournamentSlot(invitation.tour)) showCup(arg as CupSlot)
+    return
+  }
+  if (kind === 'study') {
+    invitation.guest = Number(arg)
+    openSheet(dialog.dataset.page!, true)
+    dialog.querySelector('.guest-notes')?.scrollIntoView({ block: 'nearest' })
+    return
+  }
+  if (kind === 'preview') {
+    selectKitchen(draft, 'preview', arg as Faction)
+    openSheet('scout', true)
+    dialog.querySelector('.preview')?.scrollIntoView({ block: 'nearest' })
+    return
+  }
+  if (kind === 'mark' && arg) {
+    draft.marked = draft.marked === arg ? undefined : arg
+    cue('tap')
+    openSheet('scout', true)
+    dialog.querySelector('.preview-cards')?.scrollIntoView({ block: 'nearest' })
+    return
+  }
+  if (kind === 'scout') {
+    draft.preview = [...draft.pair]
+    invitation.guest = Number(arg)
+    return openSheet('scout')
+  }
+  if (kind === 'opening') return openSheet(op)
+  if (op === 'wager') {
+    invitation = { ...invite(session, 'kitchens', wager.seed, true), example: true }
+    return openSheet('bracket')
+  }
+  if (kind === 'prepare') {
+    selectTechnique(draft, Number(arg) as Seat, id!)
+    cue('tap')
+    return returnToSetup()
+  }
+  if (op === 'back-setup' || (op === 'close' && withinSetup(dialog.dataset.page))) return returnToSetup()
+  if (op === 'enter-cup') {
+    const { saved, tour } = invitation
+    if (saved && saved.step !== 'end') {
+      dialog.close()
+      if (home || saved !== game) visit(saved)
+      return
+    }
+    draft = prepare(session, stages(tour.seed)[tour.wins.length]!, tour)
+    if (invitation.example) {
+      draft.pair = [...wager.pair]
+      draft.starters = [...wager.starters]
+    }
+    return openSheet('setup')
+  }
+  if (op === 'new-cup') {
+    newSeed = randomSeed()
+    return showCup(tournamentSlot(invitation.tour), true)
+  }
   if (kind === 'pair' || kind === 'enemy') {
     selectKitchen(draft, kind, arg as Faction)
     return openSheet('setup', true)
@@ -275,9 +340,9 @@ function dispatch(op: string) {
     case 'resume':
       return visit(session.slots.duel)
     case 'tournament':
-      return tournament()
-    case 'new-cup':
-      return tournament(true)
+    case 'bracket':
+      newSeed = randomSeed()
+      return showCup(!home && game.setup.tour ? tournamentSlot(game.setup.tour) : session.lastCup)
     case 'close':
       return
     case 'sound':
@@ -306,6 +371,7 @@ function dispatch(op: string) {
     case 'confirm-wake':
       return commit({ type: 'wake' })
     case 'begin':
+      if (draft.tour?.royalKitchens) session.marked = draft.marked
       return visit(startMatch(matchFrom(draft, randomSeed())))
     case 'example':
       return visit(startMatch())
@@ -399,7 +465,7 @@ document.addEventListener('click', (e) => {
       e.clientY < dialog.getBoundingClientRect().top ||
       e.clientY > dialog.getBoundingClientRect().bottom)
   )
-    return dialog.close()
+    return dispatch('close')
   const el = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-op]')
   if (el && !el.disabled) dispatch(el.dataset.op!)
 })
