@@ -6,6 +6,10 @@ import { meal, plate, stock, type Seat } from './rules.ts'
 type Frame = Pose | 'blink' | 'taste' | 'swipe' | 'chew' | 'raise' | 'finish'
 type Beat = [ms: number, frame: Frame]
 
+// A clue has to be readable at a glance away from the cuts. The lead-in
+// drawings may be quick, but the one that carries the clue stays until HELD.
+const HELD = 3100
+
 // Timed, separately illustrated drawings. Interruptible sequences never
 // influence the strategy, the replay ledger or the time to make a move.
 export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
@@ -13,6 +17,8 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
   let paused = false
   let last: Game | undefined
   let eyes: ReturnType<typeof appraisal>
+  let drawn: [Frame, string] = ['idle', '']
+  let acting = ''
   function look(g: Game) {
     if (last !== g) {
       last = g
@@ -20,7 +26,9 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
     }
     return eyes
   }
+  const scene = (g: Game) => [g.setup.rival, g.s.course, g.step].join()
   function paint(pose: Frame, label = '') {
+    drawn = [pose, label]
     const hall = main.querySelector<HTMLElement>('.hall')
     if (!hall) return
     hall.dataset.pose = pose
@@ -37,6 +45,13 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
   function stop() {
     for (const id of timers) window.clearTimeout(id)
     timers.clear()
+    acting = ''
+  }
+  // Selecting a cut, opening a card or pouring a drink rebuilds the table.
+  // None of them is a reason to drop the expression he is in the middle of.
+  function redraw(g: Game) {
+    if (acting === scene(g)) paint(...drawn)
+    else show(g)
   }
   function sequence(beats: Beat[], caption: string) {
     for (const [ms, frame] of beats) {
@@ -61,11 +76,10 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
           [
             [0, 'doubt'],
             [210, 'fume'],
-            [720 + g.s.course * 105, 'doubt'],
           ],
           cues.fume,
         )
-        later(990 + g.s.course * 105, () => paint('idle'))
+        later(2200 + g.s.course * 105, () => paint('idle'))
       }
       later(patience(g.s.course, rivalOf(g)), impatient)
     }
@@ -73,12 +87,14 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
     if (g.step === 'offer') later(patience(g.s.course, rivalOf(g)), impatient)
   }
   function rest(g: Game) {
+    acting = ''
     paint(g.step === 'end' && g.s.diners[1].glory < g.s.diners[0].glory ? 'fume' : 'idle')
   }
   function show(g: Game, pose: Pose = 'idle') {
     stop()
     if (pose === 'idle' || g.step === 'end') rest(g)
     else {
+      acting = scene(g)
       if (reduced.matches) paint(pose, cues[pose])
       else if (pose === 'lick') {
         sequence(
@@ -87,8 +103,6 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
             [155, 'taste'],
             [275, 'swipe'],
             [460, 'lick'],
-            [830, 'taste'],
-            [990, 'watch'],
           ],
           cues.lick,
         )
@@ -97,7 +111,6 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
           [
             [0, 'watch'],
             [340, 'pause'],
-            [1290, 'doubt'],
           ],
           cues.pause,
         )
@@ -106,7 +119,6 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
           [
             [0, 'watch'],
             [210, 'stock'],
-            [1640, 'watch'],
           ],
           cues.stock,
         )
@@ -119,7 +131,7 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
           cues.doubt,
         )
       else paint(pose, cues[pose])
-      later(reduced.matches ? 3100 : 1920, () => rest(g))
+      later(HELD, () => rest(g))
     }
     wait(g)
   }
@@ -140,18 +152,16 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
       return
     }
     stop()
-    const { delay, offer, close } = look(g)
+    const { delay, close } = look(g)
     paused = true
     main.inert = true
     main.setAttribute('aria-busy', 'true')
     const button = main.querySelector<HTMLElement>('[data-op="serve"]')!
     button.textContent = 'Choosing…'
     button.setAttribute('aria-label', foe(g) + ' is choosing')
-    paint('watch', 'Studies the platters')
-    later(Math.round(delay * 0.35), () => {
-      const pose = close ? 'pause' : offer === 'lick' ? 'watch' : offer
-      paint(pose, cues[pose])
-    })
+    // His real reaction follows the choice. A second one here would only flash by.
+    if (close) paint('pause', cues.pause)
+    else paint('watch', 'Studies the platters')
     later(delay, () => {
       paused = false
       main.inert = false
@@ -191,27 +201,27 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
                     ? 'Checks his figures'
                     : ''
     stop()
+    acting = scene(g)
     if (flourish) {
       const action: Beat[] = [
         [0, 'watch'],
         [175, 'raise'],
       ]
-      if (id !== 'gullet' || drinks) action.push([550, 'finish'])
-      if (id === 'glutton' || (id === 'gullet' && drinks)) action.push([1330, 'chew'])
+      if (id !== 'gullet' || drinks) action.push([900, 'finish'])
+      if (id === 'glutton' || (id === 'gullet' && drinks)) action.push([2100, 'chew'])
       sequence(action, flourish)
-      later(1910, () => rest(g))
+      later(HELD, () => rest(g))
     } else if (rival.eat) {
       sequence(
         [
           [0, 'watch'],
           [140, 'chew'],
-          [490, 'blink'],
-          [670, 'chew'],
-          [970, 'blink'],
+          [1040, 'blink'],
+          [1155, 'chew'],
         ],
         '',
       )
-      later(1140, () => rest(g))
+      later(2055, () => rest(g))
     } else rest(g)
     wait(g)
   }
@@ -221,6 +231,7 @@ export function performanceAtTable(main: HTMLElement, reduced: MediaQueryList) {
     },
     show,
     stop,
+    redraw,
     track,
     offer,
     inspect,

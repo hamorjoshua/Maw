@@ -27,7 +27,7 @@ Tap MAW to return to the hall. A single feast, Classic, Royal Kitchens and a pra
 
 Tap one cut on each platter to swap them, or drag one onto the other. On even courses, your rival divides and you tap a platter to claim it. Each ogre can play one optional technique before selection. Tap either score to inspect stock, kitchen specialties, hand size and spent techniques. Tap the book for the rules and the original worked example.
 
-Watch the rival’s face when you pick up a cut or change the offer. He may follow it, glance at his stock, lick his lips or look suspicious. A close offer can make him hesitate. An impatient scowl becomes more frequent as the courses pass. You never have a time limit. His table technique can still change the choice. With reduced motion enabled, held expressions and captions preserve the clues.
+Watch the rival’s face when you pick up a cut or change the offer. He may follow it, glance at his stock, lick his lips or look suspicious. A close offer can make him hesitate. An impatient scowl becomes more frequent as the courses pass. Each clue holds for about three seconds, or until your next move changes it. You never have a time limit. His table technique can still change the choice. With reduced motion enabled, held expressions and captions preserve the clues.
 
 | Guest | How to play him |
 |---|---|
