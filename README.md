@@ -2,17 +2,26 @@
 
 You divide five cuts of food between two ogres. Your rival chooses first. Read the guest across the table, leave him something he can’t resist, and win in six courses or wake the sleeping king while you lead.
 
-[Royal household and Long Fork study](trials/COURT.md) · [New results](trials/household-results.md) · [Original strategy study](trials/README.md) · [Original results](trials/results.md) · [Design draft](DESIGN.md) · [Research questions](RESEARCH.md)
+[Royal Kitchens study](trials/KITCHENS.md) · [Paired tournament results](trials/kitchens-results.md) · [Play the Long Fork wager](trials/WAGER.md) · [Illustrations](art/README.md)
+
+[Royal household and Long Fork study](trials/COURT.md) · [Household results](trials/household-results.md) · [Original strategy study](trials/README.md) · [Original results](trials/results.md) · [Design draft](DESIGN.md) · [Research questions](RESEARCH.md)
 
 ## Enter the hall
 
 **Single feast.** Choose one of the six portraits. Pick two kitchens and a pair of opening techniques. The carver and chooser slots accept cards legal for that role, including dual-role cards. You need two different cards. Each player prepares from their own two kitchens. Choose Subtle, Signature or Bold for each guest’s habit. A bold rival is more likely to make a tempting mistake.
 
-**Royal tournament.** Beat the Glutton, one of four middle rivals and the Chamberlain to claim the crown. The tournament uses signature habits. Tap the crown to inspect the route. A draw or defeat lets you revise your kitchens and opening techniques and retry the same deal. A win opens the next table. The middle rival depends on the tournament seed.
+**Royal tournament.** Beat the Glutton, one of four middle rivals and the Chamberlain to claim the crown. Tap any guest on the invitation to see his kitchens, starting bones, habit and tell. The route is fixed for that tournament. Each rival plays at Signature strength. A draw or defeat lets you change your preparation and retry the same deal as often as you like. The crown at the table opens your progress.
+
+- **Classic** lets you repeat any legal opening each match.
+- **Royal Kitchens** makes your two opening techniques rest after a victory, even if you never played them. You can still draw and use them at the usual cost. Beat the next guest and they return. Only the most recent winning pair rests. A defeat, tie or retry keeps the same restriction. Your rival prepares as usual.
+
+Tap **Change** on a card to see all options for that role. In Royal Kitchens, tap the next guest below your opening cards to try different kitchens for the following match. Tap one of the six cards to mark it. The star reminds you if a choice would make that trick rest. You can ignore the reminder, and previewing leaves your current pair alone. At the end, tap each defeated guest to see which two techniques you took to that table.
+
+**Try a decision that lasts two matches.** Open **How to play → Try the Long Fork wager**. Take Hush and Long Fork to Gullet, or give up the guaranteed Fork for a chance to use it against the Chamberlain. Replay the same route from the guide. The [walkthrough](trials/WAGER.md) includes both tested lines behind a spoiler. Starting this deal replaces your current Royal Kitchens run.
 
 **Lessons.** Start with five single-course puzzles in Basics. Learn why size can mislead, how to bait a diner, when one bone wins, how to stop a wake and how to use the appetite limit. Each attempt gives feedback about your actual decision. Read a rival contains six more challenges, one for each guest. A portrait’s Practice link goes straight to that guest’s challenge. After solving a carving puzzle, tap **Compare**. Put a different guest in the same seat and see how the choice changes.
 
-Tap MAW to return to the hall. A single feast, tournament and practice attempt can coexist. Your active game resumes after a reload. The game stores your completed lessons and individual habit settings on this device.
+Tap MAW to return to the hall. A single feast, Classic, Royal Kitchens and a practice attempt each have their own save. Use **Switch to** on a saved tournament to visit the other variant. Your active game resumes after a reload. The game stores your completed lessons and individual habit settings on this device.
 
 ## At the table
 
@@ -49,7 +58,7 @@ Edit the per-guest coefficients in [profiles.ts](src/profiles.ts) and kitchen or
 
 [Table appraisal](src/tells.ts) compares both offers before a table card and measures the contribution of each cut. [Reaction timing](src/reactions.ts) selects among twelve original illustrated poses per rival and never changes game state. The [lessons](src/lessons.ts) and their [exhaustive tests](src/lessons.test.ts) use the match engine.
 
-The [phone frame](src/frame/README.md) handles installation, safe areas, offline play and updates. Progress and the effects setting use the existing `maw:kings-portion:1` duel key and the suffixes `:cup`, `:practice` and `:court`. If storage is blocked the current tab still plays. No server account or analytics are required. The earlier dungeon game’s saves are untouched.
+The [phone frame](src/frame/README.md) handles installation, safe areas, offline play and updates. The duel key is `maw:kings-portion:1`. Classic keeps its `:cup` ledger, Royal Kitchens uses `:kitchens`, lessons use `:practice`, and settings including the starred reminder use `:court`. Existing tournaments have no rest history and resume under Classic rules. If storage is blocked the current tab still plays. No server account or analytics are required. The earlier dungeon game’s saves are untouched.
 
 ## Build and play
 
@@ -64,6 +73,9 @@ Use Node 22.18 or newer. Run `npm ci` once.
 | `npm run standalone` | Create `Maw.html`, one portable playtest file with art, effects, fonts and rules embedded |
 | `npm run --silent trials` | Repeat the original Gullet benchmark and ten-way worked example |
 | `npm run --silent court` | Reproduce all seven household, learning and Long Fork panels |
+| `npm run --silent kitchens -- quick` | Smoke-test both tournament rules on 32 held-out routes |
+| `npm run --silent kitchens > trials/kitchens-results.md` | Recreate the 8,192-seed comparison and sensitivity checks |
+| `npm run art` | Repack the [Royal Kitchens artwork](art/README.md) with ImageMagick 7, optional |
 | `node trials/sensitivity.ts` | Repeat the opening stock and card omission checks |
 
 Serve the contents of `dist/` over HTTPS to install on a phone. Open the site in Safari or Chrome, allow the initial download to finish, then use Add to Home Screen or Install. The standalone file runs without an installation step in browsers that allow local HTML. It has no service worker or automatic updates.
