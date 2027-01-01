@@ -74,9 +74,9 @@ function draw(animate = false) {
       .forEach((el) => old.set(el.dataset.cut!, el.getBoundingClientRect()))
   }
   header.innerHTML = masthead(game, session.sound, home)
-  reactions.stop()
   main.innerHTML = home ? royalHall(session) : board(game, focus)
-  if (!home) reactions.show(game)
+  if (home) reactions.stop()
+  else reactions.redraw(game)
   if (active && !dialog.open)
     document.querySelector<HTMLElement>('[data-op="' + active + '"]')?.focus({ preventScroll: true })
   if (old.size) {
@@ -221,6 +221,7 @@ function visit(next: Game | null) {
   focus = idle()
   cue(home ? 'tap' : 'knock')
   save()
+  reactions.stop()
   draw()
   main.scrollTop = 0
 }
